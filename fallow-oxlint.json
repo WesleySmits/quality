@@ -1,0 +1,5 @@
+{
+  "name": "oxlint-js-plugins",
+  "detection": { "type": "dependency", "package": "oxlint" },
+  "toolingDependencies": ["@typescript-eslint/eslint-plugin", "oxlint-plugin-eslint"]
+}

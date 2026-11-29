@@ -1,0 +1,104 @@
+{
+  "name": "@wesley/quality",
+  "version": "0.1.0",
+  "description": "Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules, and Fallow boundaries.",
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=12 <13"
+  },
+  "files": [
+    "dist",
+    "fallow.json",
+    "fallow-tooling.json",
+    "fallow-oxlint.json"
+  ],
+  "exports": {
+    "./eslint": {
+      "types": "./dist/eslint.d.ts",
+      "default": "./dist/eslint.js"
+    },
+    "./eslint-rest": {
+      "types": "./dist/eslint-rest.d.ts",
+      "default": "./dist/eslint-rest.js"
+    },
+    "./oxlint": {
+      "types": "./dist/oxlint.d.ts",
+      "default": "./dist/oxlint.js"
+    },
+    "./prettier": {
+      "types": "./dist/prettier.d.ts",
+      "default": "./dist/prettier.js"
+    },
+    "./stylelint": {
+      "types": "./dist/stylelint.d.ts",
+      "default": "./dist/stylelint.js"
+    },
+    "./css-layers": {
+      "types": "./dist/css-layers.d.ts",
+      "default": "./dist/css-layers.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "default": "./dist/components.js"
+    },
+    "./story-coverage": {
+      "types": "./dist/story-coverage.d.ts",
+      "default": "./dist/story-coverage.js"
+    },
+    "./fallow": "./fallow.json",
+    "./fallow-tooling": "./fallow-tooling.json",
+    "./fallow-oxlint": "./fallow-oxlint.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:dist": "node scripts/check-dist.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --max-warnings=0 && eslint . --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test --test-concurrency=2 tests/*.test.ts",
+    "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:dist"
+  },
+  "dependencies": {
+    "@eslint-react/eslint-plugin": "5.26.5",
+    "@eslint/js": "10.0.1",
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@tanstack/eslint-plugin-router": "1.162.0",
+    "@typescript-eslint/eslint-plugin": "8.70.1",
+    "@typescript-eslint/parser": "8.70.1",
+    "@typescript-eslint/utils": "8.70.1",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-perfectionist": "5.12.0",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-x": "5.26.5",
+    "globals": "17.12.0",
+    "oxlint-plugin-eslint": "1.90.0",
+    "stylelint-config-recommended": "18.0.0",
+    "stylelint-order": "8.1.2",
+    "stylelint-plugin-defensive-css": "2.9.7",
+    "typescript-eslint": "8.70.1"
+  },
+  "peerDependencies": {
+    "eslint": "^10.0.0",
+    "oxlint": "1.90.0",
+    "prettier": "^3.0.0",
+    "stylelint": "^17.0.0",
+    "typescript": ">=6.0.0 <6.1.0"
+  },
+  "devDependencies": {
+    "@types/eslint-plugin-jsx-a11y": "6.10.1",
+    "@types/node": "24.13.6",
+    "eslint": "10.11.0",
+    "fallow": "3.28.0",
+    "oxlint": "1.90.0",
+    "oxlint-tsgolint": "7.0.2005",
+    "postcss": "8.5.28",
+    "prettier": "3.9.9",
+    "stylelint": "17.16.0",
+    "typescript": "6.0.3"
+  }
+}

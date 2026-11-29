@@ -1,0 +1,5 @@
+{
+  "name": "typescript-7-cli",
+  "detection": { "type": "dependency", "package": "typescript-7" },
+  "toolingDependencies": ["typescript-7"]
+}

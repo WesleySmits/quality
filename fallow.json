@@ -1,0 +1,58 @@
+{
+  "rules": {
+    "unused-dev-dependencies": "error",
+    "unused-optional-dependencies": "error",
+    "dev-dependencies-in-production": "error",
+    "test-only-dependencies": "error",
+    "re-export-cycle": "error",
+    "stale-suppressions": "error",
+    "require-suppression-reason": "error"
+  },
+  "health": { "maxCyclomatic": 10, "maxCognitive": 10, "maxUnitSize": 80 },
+  "duplicates": { "mode": "mild", "minTokens": 50, "minLines": 5 },
+  "boundaries": {
+    "coverage": {
+      "requireAllFiles": true,
+      "allowUnmatched": [
+        "packages/**",
+        "scripts/**",
+        "tests/**",
+        ".storybook/**",
+        "*.config.*",
+        "src/components/foundations/**",
+        "src/components/cn.test.ts",
+        "src/router.tsx",
+        "src/start.ts",
+        "src/server.ts"
+      ]
+    },
+    "zones": [
+      { "name": "atoms", "patterns": ["src/components/atoms/**"] },
+      { "name": "molecules", "patterns": ["src/components/molecules/**"] },
+      { "name": "organisms", "patterns": ["src/components/organisms/**"] },
+      { "name": "templates", "patterns": ["src/components/templates/**"] },
+      { "name": "pages", "patterns": ["src/components/pages/**"] },
+      { "name": "shared-ui", "patterns": ["src/components/cn.ts", "src/styles/**"] },
+      { "name": "content", "patterns": ["src/content/**"] },
+      {
+        "name": "application",
+        "patterns": [
+          "src/ai/**",
+          "src/auth/**",
+          "src/config/**",
+          "src/observability/**",
+          "src/routing/**",
+          "src/routes/**"
+        ]
+      }
+    ],
+    "rules": [
+      { "from": "atoms", "allow": ["atoms", "shared-ui"] },
+      { "from": "molecules", "allow": ["atoms", "molecules", "shared-ui"] },
+      { "from": "organisms", "allow": ["atoms", "molecules", "organisms", "shared-ui"] },
+      { "from": "templates", "allow": ["atoms", "molecules", "organisms", "templates", "shared-ui"] },
+      { "from": "pages", "allow": ["atoms", "molecules", "organisms", "templates", "pages", "shared-ui", "content"] },
+      { "from": "shared-ui", "allow": ["shared-ui"] }
+    ]
+  }
+}

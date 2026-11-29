@@ -1,8 +1,11 @@
 {
   "name": "@wesley/quality",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules, and Fallow boundaries.",
   "type": "module",
+  "bin": {
+    "wesley-verification-coverage": "./dist/verification-coverage-cli.js"
+  },
   "packageManager": "pnpm@12.15.0",
   "engines": {
     "node": ">=24 <25",
@@ -46,6 +49,10 @@
     "./story-coverage": {
       "types": "./dist/story-coverage.d.ts",
       "default": "./dist/story-coverage.js"
+    },
+    "./verification-coverage": {
+      "types": "./dist/verification-coverage.d.ts",
+      "default": "./dist/verification-coverage.js"
     },
     "./fallow": "./fallow.json",
     "./fallow-tooling": "./fallow-tooling.json",

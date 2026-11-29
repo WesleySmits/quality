@@ -1,6 +1,7 @@
 import type { ESLint } from 'eslint';
 
 import { classFile } from './class-file.ts';
+import { noComponentImperativeTimer, noComponentUseEffect } from './component-nuance-apis.ts';
 import { internalAnchor } from './internal-anchor.ts';
 import { explainedSuppression } from './suppression.ts';
 import { deterministicTests, noTestTimeout } from './test-policy.ts';
@@ -14,6 +15,8 @@ export default {
     'deterministic-tests': deterministicTests,
     'explained-suppression': explainedSuppression,
     'internal-anchor': internalAnchor,
+    'no-component-imperative-timer': noComponentImperativeTimer,
+    'no-component-use-effect': noComponentUseEffect,
     'no-test-timeout': noTestTimeout,
     'type-file': typeFile,
   },

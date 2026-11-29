@@ -49,6 +49,14 @@ void describe('@wesley/quality compiled dist exports', () => {
     for (const [subpath, target] of Object.entries(manifest.exports)) {
       assertExportTarget(subpath, target);
     }
+
+    assert.ok('bin' in manifest && manifest.bin && typeof manifest.bin === 'object');
+    for (const [name, target] of Object.entries(manifest.bin)) {
+      assert.ok(
+        typeof target === 'string' && existsSync(path.join(packageRoot, target)),
+        `missing bin target: ${name}`,
+      );
+    }
   });
 
   void test('defineConfig, defineRestConfig, and defineOxlintConfig build valid configs with resolvable JS plugins', () => {

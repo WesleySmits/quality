@@ -8,6 +8,8 @@ declare const _default: {
         'deterministic-tests': import("./rule.types.ts").TypedRule<"focus" | "skip" | "retry" | "sleep" | "waitForTimeout">;
         'explained-suppression': import("./rule.types.ts").TypedRule<"reason" | "blanket">;
         'internal-anchor': import("./rule.types.ts").TypedRule<"route">;
+        'no-component-imperative-timer': import("./rule.types.ts").TypedRule<"timer">;
+        'no-component-use-effect': import("./rule.types.ts").TypedRule<"useEffect">;
         'no-test-timeout': import("./rule.types.ts").TypedRule<"timeout">;
         'type-file': import("./rule.types.ts").TypedRule<"runtime">;
     };

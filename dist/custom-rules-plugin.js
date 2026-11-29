@@ -1,4 +1,5 @@
 import { classFile } from "./class-file.js";
+import { noComponentImperativeTimer, noComponentUseEffect } from "./component-nuance-apis.js";
 import { internalAnchor } from "./internal-anchor.js";
 import { explainedSuppression } from "./suppression.js";
 import { deterministicTests, noTestTimeout } from "./test-policy.js";
@@ -11,6 +12,8 @@ export default {
         'deterministic-tests': deterministicTests,
         'explained-suppression': explainedSuppression,
         'internal-anchor': internalAnchor,
+        'no-component-imperative-timer': noComponentImperativeTimer,
+        'no-component-use-effect': noComponentUseEffect,
         'no-test-timeout': noTestTimeout,
         'type-file': typeFile,
     },

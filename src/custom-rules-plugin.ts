@@ -3,6 +3,7 @@ import type { ESLint } from 'eslint';
 import { classFile } from './class-file.ts';
 import { noComponentImperativeTimer, noComponentUseEffect } from './component-nuance-apis.ts';
 import { internalAnchor } from './internal-anchor.ts';
+import { noLowValueComments } from './low-value-comments.ts';
 import { explainedSuppression } from './suppression.ts';
 import { deterministicTests, noTestTimeout } from './test-policy.ts';
 import { typeFile } from './type-file.ts';
@@ -17,6 +18,7 @@ export default {
     'internal-anchor': internalAnchor,
     'no-component-imperative-timer': noComponentImperativeTimer,
     'no-component-use-effect': noComponentUseEffect,
+    'no-low-value-comments': noLowValueComments,
     'no-test-timeout': noTestTimeout,
     'type-file': typeFile,
   },

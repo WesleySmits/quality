@@ -4,6 +4,7 @@
   "description": "Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules, and Fallow boundaries.",
   "type": "module",
   "bin": {
+    "wesley-suppression-audit": "./dist/suppression-audit-cli.js",
     "wesley-verification-coverage": "./dist/verification-coverage-cli.js"
   },
   "packageManager": "pnpm@12.15.0",

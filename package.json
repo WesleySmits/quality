@@ -35,6 +35,10 @@
       "types": "./dist/prettier.d.ts",
       "default": "./dist/prettier.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
     "./stylelint": {
       "types": "./dist/stylelint.d.ts",
       "default": "./dist/stylelint.js"
@@ -94,18 +98,29 @@
     "eslint": "^10.0.0",
     "oxlint": "1.90.0",
     "prettier": "^3.0.0",
+    "react": "^19.2.0",
     "stylelint": "^17.0.0",
     "typescript": ">=6.0.0 <6.1.0"
   },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@happy-dom/global-registrator": "21.0.4",
     "@types/eslint-plugin-jsx-a11y": "6.10.1",
     "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "eslint": "10.11.0",
     "fallow": "3.28.0",
     "oxlint": "1.90.0",
     "oxlint-tsgolint": "7.0.2005",
     "postcss": "8.5.28",
     "prettier": "3.9.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "stylelint": "17.16.0",
     "typescript": "6.0.3"
   }

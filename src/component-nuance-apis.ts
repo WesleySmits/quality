@@ -31,7 +31,7 @@ function staticStringValue(node: unknown): string | undefined {
   return undefined;
 }
 
-function staticPropertyName(node: TSESTree.MemberExpression): string | undefined {
+export function staticPropertyName(node: TSESTree.MemberExpression): string | undefined {
   if (!node.computed && node.property.type === AST_NODE_TYPES.Identifier) {
     return node.property.name;
   }
@@ -39,7 +39,7 @@ function staticPropertyName(node: TSESTree.MemberExpression): string | undefined
   return node.computed ? staticStringValue(node.property) : undefined;
 }
 
-function staticEstreeKey(property: { computed: boolean; key: unknown }): string | undefined {
+export function staticEstreeKey(property: { computed: boolean; key: unknown }): string | undefined {
   if (!property.computed && isRuleNode(property.key) && property.key.type === 'Identifier') {
     return property.key.name;
   }
@@ -47,7 +47,7 @@ function staticEstreeKey(property: { computed: boolean; key: unknown }): string 
   return staticStringValue(property.key);
 }
 
-function findVariable(scope: Scope.Scope | null, name: string): Scope.Variable | null {
+export function findVariable(scope: Scope.Scope | null, name: string): Scope.Variable | null {
   let current = scope;
   while (current !== null) {
     const found = current.set.get(name);
@@ -61,138 +61,12 @@ function findVariable(scope: Scope.Scope | null, name: string): Scope.Variable |
   return null;
 }
 
-const isLocalDeclaration = (variable: Scope.Variable | null): boolean => variable !== null && variable.defs.length > 0;
+export const isLocalDeclaration = (variable: Scope.Variable | null): boolean =>
+  variable !== null && variable.defs.length > 0;
 
-function isValueReactImport(def: Scope.Definition): boolean {
-  if (def.type !== 'ImportBinding' || def.parent.source.value !== 'react') {
-    return false;
-  }
-
-  return !('importKind' in def.parent && def.parent.importKind === 'type');
-}
-
-function matchesReactImportDef(def: Scope.Definition, kind: 'useEffect' | 'namespace'): boolean {
-  if (!isValueReactImport(def) || def.type !== 'ImportBinding') {
-    return false;
-  }
-
-  if (kind === 'namespace') {
-    return def.node.type === 'ImportDefaultSpecifier' || def.node.type === 'ImportNamespaceSpecifier';
-  }
-
-  if (def.node.type !== 'ImportSpecifier' || ('importKind' in def.node && def.node.importKind === 'type')) {
-    return false;
-  }
-
-  return def.node.imported.type === 'Identifier' && def.node.imported.name === 'useEffect';
-}
-
-function isReactNamespaceIdentifier(scope: Scope.Scope, name: string): boolean {
-  const variable = findVariable(scope, name);
-  if (!isLocalDeclaration(variable)) {
-    return name === 'React';
-  }
-
-  return variable?.defs.some((def) => matchesReactImportDef(def, 'namespace')) ?? false;
-}
-
-function destructuresUseEffect(
-  def: Scope.Definition,
-  variable: Scope.Variable,
-  sourceCode: { getScope(node: Rule.Node): Scope.Scope },
-): boolean {
-  if (def.type !== 'Variable') {
-    return false;
-  }
-
-  const { id, init } = def.node;
-  if (id.type !== 'ObjectPattern' || init?.type !== 'Identifier') {
-    return false;
-  }
-
-  const initScope = scopeOf(sourceCode, init) ?? variable.scope;
-  if (!isReactNamespaceIdentifier(initScope, init.name)) {
-    return false;
-  }
-
-  return id.properties.some(
-    (prop) =>
-      prop.type === 'Property' &&
-      staticEstreeKey(prop) === 'useEffect' &&
-      prop.value.type === 'Identifier' &&
-      prop.value.name === variable.name,
-  );
-}
-
-function isReactUseEffectIdentifier(
-  scope: Scope.Scope,
-  name: string,
-  sourceCode: { getScope(node: Rule.Node): Scope.Scope },
-): boolean {
-  const variable = findVariable(scope, name);
-  if (!isLocalDeclaration(variable)) {
-    return name === 'useEffect';
-  }
-
-  return (
-    variable !== null &&
-    (variable.defs.some((def) => matchesReactImportDef(def, 'useEffect')) ||
-      variable.defs.some((def) => destructuresUseEffect(def, variable, sourceCode)))
-  );
-}
-
-function scopeOf(sourceCode: { getScope(node: Rule.Node): Scope.Scope }, node: unknown): Scope.Scope | null {
+export function scopeOf(sourceCode: { getScope(node: Rule.Node): Scope.Scope }, node: unknown): Scope.Scope | null {
   return isRuleNode(node) ? sourceCode.getScope(node) : null;
 }
-
-/**
- * UI components under `src/components/` should derive values during render, respond in event
- * handlers, or isolate external-system synchronization in a dedicated `use*.ts(x)` hook file.
- */
-export const noComponentUseEffect: TypedRule<'useEffect'> = {
-  meta: {
-    type: 'suggestion',
-    docs: { description: 'Disallow raw useEffect calls inside UI component files' },
-    messages: {
-      useEffect:
-        'Avoid raw useEffect in UI components. Derive values during render, handle user actions in event handlers, or isolate external-system synchronization in a dedicated use*.ts hook.',
-    },
-    schema: [],
-  },
-  create(context) {
-    if (isHookFile(context.filename)) {
-      return {};
-    }
-
-    return {
-      CallExpression(node) {
-        const scope = scopeOf(context.sourceCode, node);
-        if (scope === null) {
-          return;
-        }
-
-        const { callee } = node;
-        if (
-          callee.type === AST_NODE_TYPES.Identifier &&
-          isReactUseEffectIdentifier(scope, callee.name, context.sourceCode)
-        ) {
-          context.report({ node, messageId: 'useEffect' });
-
-          return;
-        }
-
-        if (
-          callee.type === AST_NODE_TYPES.MemberExpression &&
-          callee.object.type === AST_NODE_TYPES.Identifier &&
-          staticPropertyName(callee) === 'useEffect' &&
-          isReactNamespaceIdentifier(scope, callee.object.name)
-        ) {
-          context.report({ node, messageId: 'useEffect' });
-        }
-      },
-    };
-  },
-};
 
 function imperativeTimerName(callee: TSESTree.Expression, scope: Scope.Scope): string | undefined {
   if (callee.type === AST_NODE_TYPES.Identifier && timerGlobals.has(callee.name)) {
@@ -215,7 +89,7 @@ function imperativeTimerName(callee: TSESTree.Expression, scope: Scope.Scope): s
 
 /**
  * Imperative browser timers inside presentation components frequently leak or encode fragile
- * timing assumptions. Use CSS transitions/events or encapsulate setup/cleanup in a `use*.ts` hook.
+ * timing assumptions. Use CSS transitions, event handlers or `useTimeout` from `@wesley/quality/react`.
  */
 export const noComponentImperativeTimer: TypedRule<'timer'> = {
   meta: {
@@ -223,7 +97,7 @@ export const noComponentImperativeTimer: TypedRule<'timer'> = {
     docs: { description: 'Disallow imperative browser timers inside UI component files' },
     messages: {
       timer:
-        'Avoid imperative {{name}} in UI components. Prefer CSS transitions or event handlers, or encapsulate timer setup and cleanup in a dedicated use*.ts hook.',
+        'Avoid imperative {{name}} in UI components. Prefer CSS transitions or event handlers, or use useTimeout from @wesley/quality/react.',
     },
     schema: [],
   },

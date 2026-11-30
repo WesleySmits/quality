@@ -77,14 +77,15 @@ export function defineConfig({ tsconfigRootDir }) {
             'react/jsx-no-literals': ['error', { noStrings: true, ignoreProps: true, allowedStrings: ['✓', '×', '*'] }],
         },
     }, {
-        // Nuance-API boundaries: keep presentation components free of raw useEffect and ad-hoc timers;
-        // dedicated `use*.ts(x)` hooks and tests/stories are exempt.
+        // Keep presentation components free of ad-hoc timers; dedicated `use*.ts(x)` hooks are exempt.
         files: ['src/components/**/*.{jsx,tsx}'],
         ignores: testFiles,
-        rules: {
-            'wesley/no-component-use-effect': 'error',
-            'wesley/no-component-imperative-timer': 'error',
-        },
+        rules: { 'wesley/no-component-imperative-timer': 'error' },
+    }, {
+        // Side effects go through @wesley/quality/react. See README for the explained escape hatch.
+        files: ['**/*.{js,jsx,mjs,ts,tsx}'],
+        ignores: testFiles,
+        rules: { 'wesley/no-raw-effects': 'error' },
     }, {
         files: ['src/routes/**/*.{ts,tsx}'],
         extends: [router.configs['flat/recommended']],

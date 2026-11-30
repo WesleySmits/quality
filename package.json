@@ -9,7 +9,7 @@
   },
   "packageManager": "pnpm@12.15.0",
   "engines": {
-    "node": ">=24 <25",
+    "node": ">=26.13.1 <27",
     "pnpm": ">=12 <13"
   },
   "files": [
@@ -99,7 +99,7 @@
   },
   "devDependencies": {
     "@types/eslint-plugin-jsx-a11y": "6.10.1",
-    "@types/node": "24.13.6",
+    "@types/node": "26.6.11",
     "eslint": "10.11.0",
     "fallow": "3.28.0",
     "oxlint": "1.90.0",

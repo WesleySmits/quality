@@ -71,6 +71,7 @@ const valid: [string, string][] = [
   ['ts', '// TODO: Clean up after the rollout.\n// Tracked in #486.'],
   ['ts', '// regression: #123\n// quarantine: #456'],
   ['ts', '// Blend over `#123456`.'],
+  ['ts', '// #767676 on white is the 4.54:1 contrast boundary.'],
   ['ts', '// Assert the stored token survives a reload.'],
   ['ts', '// Preserve the `TODO` label from the legacy system.'],
   ['ts', '// Use `loadOldData();` while comparing the two results.'],

@@ -25,7 +25,8 @@ const testMarker = /^(?:regression|quarantine):/iu;
 const issueLink = /(?:^|[^\w&#-]|[\w.-]+\/[\w.-]+)#[1-9]\d*\b(?!-)/u;
 const linkContinuation =
   /^(?:(?:see|follow|tracked (?:by|in))\s+)?(?:(?:[\w.-]+\/[\w.-]+)?#[1-9]\d*\b(?!-)|https?:\/\/[^\s<>`]+)/iu;
-const bareIssue = /(?<![\w/&#-])#[1-9]\d*\b(?!-)/u;
+// Six or more digits read as a hex colour such as #767676, not an issue number.
+const bareIssue = /(?<![\w/&#-])#[1-9]\d{0,4}\b(?!-)/u;
 const url = /https?:\/\/[^\s<>`]+/giu;
 const codeSpan = /`[^`]*`/gu;
 const license = /^(?:!|@license\b|copyright\b|SPDX-License-Identifier:)/iu;

@@ -106,7 +106,7 @@ void test('both presets enable no-low-value-comments for every file', () => {
   );
 });
 
-void test('the suppression audit reports directives that hide their own report', async () => {
+void test('the suppression audit reports self-hiding directives and unparsable files', async () => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'suppression-audit-'));
   try {
     writeFileSync(
@@ -117,6 +117,7 @@ void test('the suppression audit reports directives that hide their own report',
       path.join(cwd, 'self.ts'),
       '// oxlint-disable-line wesley/explained-suppression\nexport const b = 1;\n',
     );
+    writeFileSync(path.join(cwd, 'broken.ts'), 'export const value = ;\n');
     writeFileSync(
       path.join(cwd, 'reasoned.ts'),
       '// oxlint-disable-next-line eqeqeq -- The legacy protocol sends numeric strings.\nexport const c = (x: string): boolean => x == "1";\n',
@@ -126,6 +127,7 @@ void test('the suppression audit reports directives that hide their own report',
       results.map(({ filePath, messages }) => [path.basename(filePath), messages.map(({ ruleId }) => ruleId)]),
       [
         ['blanket.ts', ['wesley/explained-suppression']],
+        ['broken.ts', [null]],
         ['self.ts', ['wesley/explained-suppression']],
       ],
     );

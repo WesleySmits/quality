@@ -9,7 +9,7 @@ Pin a release tag in `package.json`:
 ```json
 {
   "devDependencies": {
-    "@wesley/quality": "github:WesleySmits/quality#v0.3.0"
+    "@wesley/quality": "github:WesleySmits/quality#v0.4.0"
   }
 }
 ```
@@ -70,6 +70,8 @@ If an effect is truly needed and no primitive fits, such as a third-party widget
 // oxlint-disable-next-line wesley/no-raw-effects -- the map SDK has no React binding and must be destroyed on unmount
 useEffect(() => mountMap(container), [container]);
 ```
+
+With the full ESLint preset (`@wesley/quality/eslint`), use `// eslint-disable-next-line wesley/no-raw-effects -- <reason>` instead. Do not add both directives: the hybrid ESLint remainder rejects an unused ESLint suppression.
 
 When the same need appears in a second place, add a primitive here instead of a second suppression.
 

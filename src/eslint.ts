@@ -114,7 +114,7 @@ export function defineConfig({ tsconfigRootDir }: { tsconfigRootDir: string }): 
     },
     {
       // Side effects go through @wesley/quality/react. See README for the explained escape hatch.
-      files: ['**/*.{js,jsx,mjs,ts,tsx}'],
+      files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
       ignores: testFiles,
       rules: { 'wesley/no-raw-effects': 'error' },
     },

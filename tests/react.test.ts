@@ -165,4 +165,19 @@ void describe('useObjectUrl', () => {
       ['blob:1', 'blob:2'],
     );
   });
+
+  void test('never renders a revoked URL when the same blob returns after null', () => {
+    let created = 0;
+    mock.method(URL, 'createObjectURL', () => `blob:unique-${String((created += 1))}`);
+    const blob = new Blob(['a']);
+    const preview = mount(Preview, { blob });
+    const first = urls.at(-1);
+    assert.equal(typeof first, 'string');
+    preview.render({ blob: null });
+    urls.length = 0;
+
+    preview.render({ blob });
+    preview.unmount();
+    assert.ok(!urls.includes(first ?? null), 'the revoked first URL was rendered again');
+  });
 });

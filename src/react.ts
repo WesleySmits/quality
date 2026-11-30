@@ -95,6 +95,9 @@ export function useObjectUrl(blob: Blob | null): string | null {
   const [entry, setEntry] = useState<{ blob: Blob; url: string } | null>(null);
   useEffect(() => {
     if (blob === null) {
+      // Forget the revoked URL so a later return to the same blob cannot render it.
+      setEntry(null);
+
       return undefined;
     }
 

@@ -39,9 +39,14 @@ function destructuredEffect(def, variable, sourceCode) {
         return undefined;
     }
     return id.properties
-        .map((prop) => prop.type === 'Property' && prop.value.type === 'Identifier' && prop.value.name === variable.name
-        ? staticEstreeKey(prop)
-        : undefined)
+        .map((prop) => {
+        if (prop.type !== 'Property') {
+            return undefined;
+        }
+        // `{ useEffect = fallback }` binds through an AssignmentPattern.
+        const target = prop.value.type === 'AssignmentPattern' ? prop.value.left : prop.value;
+        return target.type === 'Identifier' && target.name === variable.name ? staticEstreeKey(prop) : undefined;
+    })
         .find((key) => key !== undefined && effectHooks.has(key));
 }
 function effectIdentifier(scope, name, sourceCode) {

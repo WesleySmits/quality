@@ -74,6 +74,11 @@ tester.run('no-raw-effects', noRawEffects, {
       code: 'import React from "react"; const { useLayoutEffect: fx } = React; export function UserCard() { fx(() => {}); return <div />; }',
       errors: [rawEffect('useLayoutEffect')],
     },
+    {
+      filename,
+      code: 'import React from "react"; const { useLayoutEffect = () => {} } = React; export function UserCard() { useLayoutEffect(() => {}); return <div />; }',
+      errors: [rawEffect('useLayoutEffect')],
+    },
   ],
 });
 
@@ -91,11 +96,12 @@ void test('both presets reject raw effects in source and leave tests and stories
 
   assert.deepEqual(await severity('src/routes/index.tsx'), [2]);
   assert.deepEqual(await severity('src/hooks/useMediaQuery.ts'), [2]);
+  assert.deepEqual(await severity('src/hooks/useSubscription.mts'), [2]);
   assert.equal(await severity('src/components/atoms/Card/Card.stories.tsx'), undefined);
   assert.equal(await severity('src/components/atoms/Card/Card.test.tsx'), undefined);
   assert.ok(
     (defineOxlintConfig({ tsconfigRootDir: cwd }).overrides ?? []).some(
-      ({ files, rules }) => files.includes('**/*.{js,jsx,mjs,ts,tsx}') && rules?.[rule] === 'error',
+      ({ files, rules }) => files.includes('**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}') && rules?.[rule] === 'error',
     ),
   );
 });

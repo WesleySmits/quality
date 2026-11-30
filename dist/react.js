@@ -48,6 +48,8 @@ export function useObjectUrl(blob) {
     const [entry, setEntry] = useState(null);
     useEffect(() => {
         if (blob === null) {
+            // Forget the revoked URL so a later return to the same blob cannot render it.
+            setEntry(null);
             return undefined;
         }
         const url = URL.createObjectURL(blob);

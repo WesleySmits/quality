@@ -1,7 +1,8 @@
 import { classFile } from "./class-file.js";
-import { noComponentImperativeTimer, noComponentUseEffect } from "./component-nuance-apis.js";
+import { noComponentImperativeTimer } from "./component-nuance-apis.js";
 import { internalAnchor } from "./internal-anchor.js";
 import { noLowValueComments } from "./low-value-comments.js";
+import { noRawEffects } from "./raw-effects.js";
 import { explainedSuppression } from "./suppression.js";
 import { deterministicTests, noTestTimeout } from "./test-policy.js";
 import { typeFile } from "./type-file.js";
@@ -14,8 +15,8 @@ export default {
         'explained-suppression': explainedSuppression,
         'internal-anchor': internalAnchor,
         'no-component-imperative-timer': noComponentImperativeTimer,
-        'no-component-use-effect': noComponentUseEffect,
         'no-low-value-comments': noLowValueComments,
+        'no-raw-effects': noRawEffects,
         'no-test-timeout': noTestTimeout,
         'type-file': typeFile,
     },

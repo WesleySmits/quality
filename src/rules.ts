@@ -32,6 +32,7 @@ export const sourceRules = {
   'no-param-reassign': 'error',
   'object-shorthand': 'error',
   'prefer-template': 'error',
+  'wesley/no-low-value-comments': 'error',
   '@typescript-eslint/consistent-type-imports': 'error',
   '@typescript-eslint/consistent-type-exports': 'error',
   '@typescript-eslint/no-import-type-side-effects': 'error',

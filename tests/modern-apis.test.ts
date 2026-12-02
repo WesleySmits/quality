@@ -93,6 +93,7 @@ tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
     // A timer armed later, such as in a handler, starts its countdown after the signal is in use.
     `const c = new AbortController(); ${fetchWith('c')} button.onclick = () => { setTimeout(() => c.abort(), 1000); };`,
     `const c = new AbortController(); await ${fetchWith('c')} setTimeout(() => c.abort(), 1000);`,
+    `const c = new AbortController(), response = await fetch(url, { signal: c.signal }); setTimeout(() => c.abort(), 1000);`,
   ].map((code) => ({ code: `async function load(url) { ${code} }` })),
   invalid: [
     `const c = new AbortController(); setTimeout(() => c.abort(), 1000); ${fetchWith('c')}`,

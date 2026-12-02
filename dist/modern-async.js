@@ -111,7 +111,9 @@ function referenceUse(identifier, declaration) {
 function nextStatement(declarator) {
     const declaration = declarator.parent;
     const list = declaration.parent;
-    if (list.type !== AST_NODE_TYPES.BlockStatement && list.type !== AST_NODE_TYPES.Program) {
+    // A later declarator, such as `response = await fetch(...)`, runs before the next statement.
+    if (declaration.declarations.at(-1) !== declarator ||
+        (list.type !== AST_NODE_TYPES.BlockStatement && list.type !== AST_NODE_TYPES.Program)) {
         return undefined;
     }
     const statements = list.body;

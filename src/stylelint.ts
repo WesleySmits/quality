@@ -34,7 +34,8 @@ export default {
     'defensive-css/require-scrollbar-gutter': true,
     'selector-class-pattern':
       '^[a-z][a-zA-Z0-9]*(?:-[a-z0-9]+)*(?:__[a-z0-9]+(?:-[a-z0-9]+)*)?(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?$',
-    'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global', 'local'] }],
+    // `:target-current` (scroll markers) is newer than Stylelint's pseudo-class list.
+    'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global', 'local', 'target-current'] }],
     'order/properties-order': [
       group('Positioning', [
         'position',
@@ -45,6 +46,8 @@ export default {
         'right',
         'bottom',
         'left',
+        'position-area',
+        'position-try-fallbacks',
         'z-index',
         'isolation',
       ]),
@@ -110,6 +113,7 @@ export default {
         'overscroll-behavior-x',
         'overscroll-behavior-y',
         'scrollbar-gutter',
+        'scroll-target-group',
         'resize',
         'object-fit',
       ]),
@@ -125,6 +129,7 @@ export default {
         'text-decoration',
         'text-transform',
         'white-space',
+        'text-wrap',
         'vertical-align',
         'list-style',
       ]),
@@ -154,6 +159,7 @@ export default {
         'transition-property',
         'transition-duration',
         'transition-delay',
+        'transition-behavior',
         'animation',
         'animation-name',
         'animation-duration',

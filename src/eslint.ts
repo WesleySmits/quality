@@ -71,6 +71,11 @@ export function defineConfig({ tsconfigRootDir }: { tsconfigRootDir: string }): 
         ...sourceRules,
         // See docs/suppressions.md for the directive forms covered and the audit that catches self-hiding ones.
         ...suppressionRules,
+        // ES2023+ built-ins replace these hand-rolled idioms; each rule flags only the unambiguous form.
+        'wesley/prefer-abort-signal-timeout': 'error',
+        'wesley/prefer-array-copy-methods': 'error',
+        'wesley/prefer-promise-with-resolvers': 'error',
+        'wesley/prefer-text-decoder': 'error',
         'perfectionist/sort-imports': [
           'error',
           {

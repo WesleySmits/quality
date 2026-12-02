@@ -1,6 +1,9 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 import { findVariable, isLocalDeclaration, scopeOf, staticPropertyName } from "./component-nuance-apis.js";
-const copyMethods = { sort: 'toSorted', reverse: 'toReversed' };
+const copyMethods = new Map([
+    ['sort', 'toSorted'],
+    ['reverse', 'toReversed'],
+]);
 /** `[...items]`, `items.slice()` or `items.slice(0)`: a shallow copy made only to be mutated next. */
 function isShallowCopy(node) {
     if (node.type === AST_NODE_TYPES.ArrayExpression) {
@@ -32,7 +35,7 @@ export const preferArrayCopyMethods = {
                     return;
                 }
                 const method = staticPropertyName(callee);
-                const replacement = method === undefined ? undefined : copyMethods[method];
+                const replacement = method === undefined ? undefined : copyMethods.get(method);
                 if (method !== undefined && replacement !== undefined) {
                     context.report({ node, messageId: 'copyMethod', data: { method, replacement } });
                 }

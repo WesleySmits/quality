@@ -78,6 +78,11 @@ export const preferPromiseWithResolvers: TypedRule<'deferred'> = {
 
 type Callback = Extract<Rule.Node, { type: 'ArrowFunctionExpression' | 'FunctionExpression' }>;
 type Member = Extract<Rule.Node, { type: 'MemberExpression' }>;
+/** Where the controller is declared: its scope and the statement list holding the declaration. */
+interface Declaration {
+  scope: Scope.Scope | null;
+  statements: unknown;
+}
 
 function isCallback(node: Rule.Node | null): node is Callback {
   return (node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression') && node.params.length === 0;
@@ -96,26 +101,31 @@ function callbackAround(call: Rule.Node): Callback | undefined {
   return isCallback(fn) && fn.body === block ? fn : undefined;
 }
 
-/** `setTimeout(callback, ms)` as a statement, so no `clearTimeout` can cancel it. */
-function isTimeoutStatement(timer: Rule.Node | undefined, callback: Callback): boolean {
+/**
+ * A global `setTimeout(callback, ms)` statement beside the declaration, so no `clearTimeout` can cancel it
+ * and the countdown starts with the controller, as `AbortSignal.timeout(ms)` would.
+ */
+function isTimeoutStatement(timer: Rule.Node | undefined, callback: Callback, declaration: Declaration): boolean {
   return (
     timer?.type === 'CallExpression' &&
     timer.arguments[0] === callback &&
     timer.callee.type === 'Identifier' &&
     timer.callee.name === 'setTimeout' &&
-    timer.parent.type === 'ExpressionStatement'
+    timer.parent.type === 'ExpressionStatement' &&
+    Object.is(timer.parent.parent, declaration.statements) &&
+    isGlobal(declaration.scope, 'setTimeout')
   );
 }
 
 /** `controller.abort()` as the whole body of an uncancellable `setTimeout` callback. */
-function isTimerAbort(call: Rule.Node, member: Member): boolean {
+function isTimerAbort(call: Rule.Node, member: Member, declaration: Declaration): boolean {
   if (call.type !== 'CallExpression' || call.callee !== member || call.arguments.length > 0) {
     return false;
   }
 
   const callback = callbackAround(call);
 
-  return callback !== undefined && isTimeoutStatement(callback.parent, callback);
+  return callback !== undefined && isTimeoutStatement(callback.parent, callback, declaration);
 }
 
 /** `identifier.property` as a plain, non-computed access. */
@@ -125,7 +135,7 @@ function memberOf(identifier: unknown): Member | undefined {
   return member?.type === 'MemberExpression' && member.object === identifier && !member.computed ? member : undefined;
 }
 
-function referenceUse(identifier: unknown): 'signal' | 'timeout' | 'other' {
+function referenceUse(identifier: unknown, declaration: Declaration): 'signal' | 'timeout' | 'other' {
   const member = memberOf(identifier);
   const property = member?.property.type === 'Identifier' ? member.property.name : undefined;
   if (member === undefined) {
@@ -136,7 +146,7 @@ function referenceUse(identifier: unknown): 'signal' | 'timeout' | 'other' {
     return member.parent.type === 'AssignmentExpression' && member.parent.left === member ? 'other' : 'signal';
   }
 
-  return property === 'abort' && isTimerAbort(member.parent, member) ? 'timeout' : 'other';
+  return property === 'abort' && isTimerAbort(member.parent, member, declaration) ? 'timeout' : 'other';
 }
 
 function isAbortController(node: TSESTree.Expression | null, scope: Scope.Scope | null): boolean {
@@ -168,9 +178,10 @@ export const preferAbortSignalTimeout: TypedRule<'timeoutOnly'> = {
           return;
         }
 
+        const declaration = { scope, statements: node.parent.parent };
         const uses = (findVariable(scope, id.name)?.references ?? [])
           .filter((reference) => !Object.is(reference.identifier, id))
-          .map((reference) => referenceUse(reference.identifier));
+          .map((reference) => referenceUse(reference.identifier, declaration));
         if (!uses.includes('other') && uses.filter((use) => use === 'timeout').length === 1) {
           context.report({ node: init, messageId: 'timeoutOnly' });
         }

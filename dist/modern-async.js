@@ -71,28 +71,33 @@ function callbackAround(call) {
     const fn = block.type === 'BlockStatement' && block.body.length === 1 ? block.parent : null;
     return isCallback(fn) && fn.body === block ? fn : undefined;
 }
-/** `setTimeout(callback, ms)` as a statement, so no `clearTimeout` can cancel it. */
-function isTimeoutStatement(timer, callback) {
+/**
+ * A global `setTimeout(callback, ms)` statement beside the declaration, so no `clearTimeout` can cancel it
+ * and the countdown starts with the controller, as `AbortSignal.timeout(ms)` would.
+ */
+function isTimeoutStatement(timer, callback, declaration) {
     return (timer?.type === 'CallExpression' &&
         timer.arguments[0] === callback &&
         timer.callee.type === 'Identifier' &&
         timer.callee.name === 'setTimeout' &&
-        timer.parent.type === 'ExpressionStatement');
+        timer.parent.type === 'ExpressionStatement' &&
+        Object.is(timer.parent.parent, declaration.statements) &&
+        isGlobal(declaration.scope, 'setTimeout'));
 }
 /** `controller.abort()` as the whole body of an uncancellable `setTimeout` callback. */
-function isTimerAbort(call, member) {
+function isTimerAbort(call, member, declaration) {
     if (call.type !== 'CallExpression' || call.callee !== member || call.arguments.length > 0) {
         return false;
     }
     const callback = callbackAround(call);
-    return callback !== undefined && isTimeoutStatement(callback.parent, callback);
+    return callback !== undefined && isTimeoutStatement(callback.parent, callback, declaration);
 }
 /** `identifier.property` as a plain, non-computed access. */
 function memberOf(identifier) {
     const member = isRuleNode(identifier) ? identifier.parent : undefined;
     return member?.type === 'MemberExpression' && member.object === identifier && !member.computed ? member : undefined;
 }
-function referenceUse(identifier) {
+function referenceUse(identifier, declaration) {
     const member = memberOf(identifier);
     const property = member?.property.type === 'Identifier' ? member.property.name : undefined;
     if (member === undefined) {
@@ -101,7 +106,7 @@ function referenceUse(identifier) {
     if (property === 'signal') {
         return member.parent.type === 'AssignmentExpression' && member.parent.left === member ? 'other' : 'signal';
     }
-    return property === 'abort' && isTimerAbort(member.parent, member) ? 'timeout' : 'other';
+    return property === 'abort' && isTimerAbort(member.parent, member, declaration) ? 'timeout' : 'other';
 }
 function isAbortController(node, scope) {
     return (node?.type === AST_NODE_TYPES.NewExpression &&
@@ -127,9 +132,10 @@ export const preferAbortSignalTimeout = {
                 if (id.type !== AST_NODE_TYPES.Identifier || init === null || !isAbortController(init, scope)) {
                     return;
                 }
+                const declaration = { scope, statements: node.parent.parent };
                 const uses = (findVariable(scope, id.name)?.references ?? [])
                     .filter((reference) => !Object.is(reference.identifier, id))
-                    .map((reference) => referenceUse(reference.identifier));
+                    .map((reference) => referenceUse(reference.identifier, declaration));
                 if (!uses.includes('other') && uses.filter((use) => use === 'timeout').length === 1) {
                     context.report({ node: init, messageId: 'timeoutOnly' });
                 }

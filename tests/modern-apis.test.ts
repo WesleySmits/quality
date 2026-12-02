@@ -65,6 +65,7 @@ tester.run('prefer-array-copy-methods', preferArrayCopyMethods, {
     '[...items].map(String);',
     'items.slice(1).reverse();',
     'items.slice().map(String);',
+    'items.slice().toString();',
     'Array.from(seen).sort();',
   ],
   invalid: [
@@ -88,6 +89,9 @@ tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
     `const c = new AbortController(); setTimeout(() => c.abort(), 1000); register(c); ${fetchWith('c')}`,
     `const c = new AbortController(); ${fetchWith('c')} return c;`,
     `class AbortController {} const c = new AbortController(); setTimeout(() => c.abort(), 1000);`,
+    `const setTimeout = schedule; const c = new AbortController(); setTimeout(() => c.abort(), 1000); ${fetchWith('c')}`,
+    // A timer armed later, such as in a handler, starts its countdown after the signal is in use.
+    `const c = new AbortController(); ${fetchWith('c')} button.onclick = () => { setTimeout(() => c.abort(), 1000); };`,
   ].map((code) => ({ code: `function load(url) { ${code} }` })),
   invalid: [
     `const c = new AbortController(); setTimeout(() => c.abort(), 1000); ${fetchWith('c')}`,

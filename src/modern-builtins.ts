@@ -4,7 +4,10 @@ import type { TSESTree } from '@typescript-eslint/utils';
 import { findVariable, isLocalDeclaration, scopeOf, staticPropertyName } from './component-nuance-apis.ts';
 import type { TypedRule } from './rule.types.ts';
 
-const copyMethods: Partial<Record<string, string>> = { sort: 'toSorted', reverse: 'toReversed' };
+const copyMethods = new Map([
+  ['sort', 'toSorted'],
+  ['reverse', 'toReversed'],
+]);
 
 /** `[...items]`, `items.slice()` or `items.slice(0)`: a shallow copy made only to be mutated next. */
 function isShallowCopy(node: TSESTree.Expression): boolean {
@@ -45,7 +48,7 @@ export const preferArrayCopyMethods: TypedRule<'copyMethod'> = {
         }
 
         const method = staticPropertyName(callee);
-        const replacement = method === undefined ? undefined : copyMethods[method];
+        const replacement = method === undefined ? undefined : copyMethods.get(method);
         if (method !== undefined && replacement !== undefined) {
           context.report({ node, messageId: 'copyMethod', data: { method, replacement } });
         }

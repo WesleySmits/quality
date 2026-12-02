@@ -4,7 +4,7 @@ const hookFilePattern = /^use[A-Z0-9].*\.[cm]?[jt]sx?$/;
 const timerGlobals = new Set(['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback']);
 const globalHosts = new Set(['window', 'globalThis', 'self']);
 const isHookFile = (filename) => hookFilePattern.test(path.basename(filename));
-function isRuleNode(node) {
+export function isRuleNode(node) {
     return typeof node === 'object' && node !== null && 'type' in node;
 }
 function staticStringValue(node) {

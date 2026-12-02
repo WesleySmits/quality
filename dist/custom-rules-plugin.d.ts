@@ -12,6 +12,10 @@ declare const _default: {
         'no-low-value-comments': import("./rule.types.ts").TypedRule<"bareIssue" | "commentedCode" | "divider" | "emptyTag" | "jsdocType" | "longComment" | "restatement" | "testStep" | "untrackedTask">;
         'no-raw-effects': import("./rule.types.ts").TypedRule<"rawEffect">;
         'no-test-timeout': import("./rule.types.ts").TypedRule<"timeout">;
+        'prefer-abort-signal-timeout': import("./rule.types.ts").TypedRule<"timeoutOnly">;
+        'prefer-array-copy-methods': import("./rule.types.ts").TypedRule<"copyMethod">;
+        'prefer-promise-with-resolvers': import("./rule.types.ts").TypedRule<"deferred">;
+        'prefer-text-decoder': import("./rule.types.ts").TypedRule<"spreadDecode">;
         'type-file': import("./rule.types.ts").TypedRule<"runtime">;
     };
 };

@@ -11,7 +11,7 @@ const globalHosts = new Set(['window', 'globalThis', 'self']);
 
 const isHookFile = (filename: string): boolean => hookFilePattern.test(path.basename(filename));
 
-function isRuleNode(node: unknown): node is Rule.Node {
+export function isRuleNode(node: unknown): node is Rule.Node {
   return typeof node === 'object' && node !== null && 'type' in node;
 }
 

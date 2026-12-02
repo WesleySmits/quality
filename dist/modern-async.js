@@ -72,8 +72,8 @@ function callbackAround(call) {
     return isCallback(fn) && fn.body === block ? fn : undefined;
 }
 /**
- * A global `setTimeout(callback, ms)` statement beside the declaration, so no `clearTimeout` can cancel it
- * and the countdown starts with the controller, as `AbortSignal.timeout(ms)` would.
+ * A global `setTimeout(callback, ms)` statement right after the declaration, so no `clearTimeout` can cancel
+ * it and the countdown starts with the controller, as `AbortSignal.timeout(ms)` would.
  */
 function isTimeoutStatement(timer, callback, declaration) {
     return (timer?.type === 'CallExpression' &&
@@ -81,7 +81,7 @@ function isTimeoutStatement(timer, callback, declaration) {
         timer.callee.type === 'Identifier' &&
         timer.callee.name === 'setTimeout' &&
         timer.parent.type === 'ExpressionStatement' &&
-        Object.is(timer.parent.parent, declaration.statements) &&
+        Object.is(timer.parent, declaration.next) &&
         isGlobal(declaration.scope, 'setTimeout'));
 }
 /** `controller.abort()` as the whole body of an uncancellable `setTimeout` callback. */
@@ -108,6 +108,15 @@ function referenceUse(identifier, declaration) {
     }
     return property === 'abort' && isTimerAbort(member.parent, member, declaration) ? 'timeout' : 'other';
 }
+function nextStatement(declarator) {
+    const declaration = declarator.parent;
+    const list = declaration.parent;
+    if (list.type !== AST_NODE_TYPES.BlockStatement && list.type !== AST_NODE_TYPES.Program) {
+        return undefined;
+    }
+    const statements = list.body;
+    return statements[statements.indexOf(declaration) + 1];
+}
 function isAbortController(node, scope) {
     return (node?.type === AST_NODE_TYPES.NewExpression &&
         node.callee.type === AST_NODE_TYPES.Identifier &&
@@ -132,7 +141,7 @@ export const preferAbortSignalTimeout = {
                 if (id.type !== AST_NODE_TYPES.Identifier || init === null || !isAbortController(init, scope)) {
                     return;
                 }
-                const declaration = { scope, statements: node.parent.parent };
+                const declaration = { scope, next: nextStatement(node) };
                 const uses = (findVariable(scope, id.name)?.references ?? [])
                     .filter((reference) => !Object.is(reference.identifier, id))
                     .map((reference) => referenceUse(reference.identifier, declaration));

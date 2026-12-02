@@ -78,10 +78,10 @@ export const preferPromiseWithResolvers: TypedRule<'deferred'> = {
 
 type Callback = Extract<Rule.Node, { type: 'ArrowFunctionExpression' | 'FunctionExpression' }>;
 type Member = Extract<Rule.Node, { type: 'MemberExpression' }>;
-/** Where the controller is declared: its scope and the statement list holding the declaration. */
+/** Where the controller is declared: its scope and the statement right after its declaration. */
 interface Declaration {
   scope: Scope.Scope | null;
-  statements: unknown;
+  next: unknown;
 }
 
 function isCallback(node: Rule.Node | null): node is Callback {
@@ -102,8 +102,8 @@ function callbackAround(call: Rule.Node): Callback | undefined {
 }
 
 /**
- * A global `setTimeout(callback, ms)` statement beside the declaration, so no `clearTimeout` can cancel it
- * and the countdown starts with the controller, as `AbortSignal.timeout(ms)` would.
+ * A global `setTimeout(callback, ms)` statement right after the declaration, so no `clearTimeout` can cancel
+ * it and the countdown starts with the controller, as `AbortSignal.timeout(ms)` would.
  */
 function isTimeoutStatement(timer: Rule.Node | undefined, callback: Callback, declaration: Declaration): boolean {
   return (
@@ -112,7 +112,7 @@ function isTimeoutStatement(timer: Rule.Node | undefined, callback: Callback, de
     timer.callee.type === 'Identifier' &&
     timer.callee.name === 'setTimeout' &&
     timer.parent.type === 'ExpressionStatement' &&
-    Object.is(timer.parent.parent, declaration.statements) &&
+    Object.is(timer.parent, declaration.next) &&
     isGlobal(declaration.scope, 'setTimeout')
   );
 }
@@ -149,6 +149,18 @@ function referenceUse(identifier: unknown, declaration: Declaration): 'signal' |
   return property === 'abort' && isTimerAbort(member.parent, member, declaration) ? 'timeout' : 'other';
 }
 
+function nextStatement(declarator: TSESTree.VariableDeclarator): TSESTree.Node | undefined {
+  const declaration = declarator.parent;
+  const list = declaration.parent;
+  if (list.type !== AST_NODE_TYPES.BlockStatement && list.type !== AST_NODE_TYPES.Program) {
+    return undefined;
+  }
+
+  const statements: readonly TSESTree.Node[] = list.body;
+
+  return statements[statements.indexOf(declaration) + 1];
+}
+
 function isAbortController(node: TSESTree.Expression | null, scope: Scope.Scope | null): boolean {
   return (
     node?.type === AST_NODE_TYPES.NewExpression &&
@@ -178,7 +190,7 @@ export const preferAbortSignalTimeout: TypedRule<'timeoutOnly'> = {
           return;
         }
 
-        const declaration = { scope, statements: node.parent.parent };
+        const declaration = { scope, next: nextStatement(node) };
         const uses = (findVariable(scope, id.name)?.references ?? [])
           .filter((reference) => !Object.is(reference.identifier, id))
           .map((reference) => referenceUse(reference.identifier, declaration));

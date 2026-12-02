@@ -39,7 +39,7 @@ Compiled ESM JavaScript and `.d.ts` files are committed in `dist/` (and verified
 - `wesley/prefer-promise-with-resolvers` — flags the deferred pattern, where a `new Promise` executor assigns `resolve` or `reject` to an outer binding or property. Use `Promise.withResolvers()`. Executors that settle through a timer, listener or callback stay valid.
 - `wesley/prefer-array-copy-methods` — flags `[...items].sort()`, `[...items].reverse()`, `items.slice().sort()` and `items.slice().reverse()`. Use `toSorted()` or `toReversed()`; for a `Set` or other iterable, `Array.from(items).sort()`.
 - `wesley/prefer-abort-signal-timeout` — flags an `AbortController` whose only abort is one `setTimeout(() => controller.abort(), ms)` statement and whose only other use is `.signal`. Use `AbortSignal.timeout(ms)`, which aborts with a `TimeoutError`. A manual `abort()`, a `clearTimeout` handle or any other use of the controller keeps it valid.
-- `wesley/prefer-text-decoder` — flags `String.fromCharCode(...bytes)`, which overflows the call stack on large inputs. Use `new TextDecoder().decode(bytes)`. Single code units and `btoa(String.fromCharCode(...bytes))` stay valid.
+- `wesley/prefer-text-decoder` — flags `String.fromCharCode(...bytes)`, which overflows the call stack on large inputs. Use `new TextDecoder().decode(bytes)`, or `new TextDecoder('utf-16le').decode(units)` for UTF-16 code units such as a `Uint16Array`. Single code units and `btoa(String.fromCharCode(...bytes))` stay valid.
 - `wesley/no-component-imperative-timer` — disallows imperative `setTimeout`/`setInterval`/`requestAnimationFrame`/`requestIdleCallback` in `src/components/**/*.{jsx,tsx}` (dedicated `use*.ts(x)` hooks and tests/stories are exempt)
 
 ## Effects

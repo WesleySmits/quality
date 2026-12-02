@@ -67,7 +67,7 @@ export const preferTextDecoder: TypedRule<'spreadDecode'> = {
     docs: { description: 'Prefer TextDecoder over spreading bytes into String.fromCharCode' },
     messages: {
       spreadDecode:
-        'Decode bytes with new TextDecoder().decode(bytes). Spreading into String.fromCharCode overflows the call stack on large inputs.',
+        'Decode with new TextDecoder().decode(bytes), or new TextDecoder("utf-16le").decode(units) for UTF-16 code units. Spreading into String.fromCharCode overflows the call stack on large inputs.',
     },
     schema: [],
   },

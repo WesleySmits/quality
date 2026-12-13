@@ -119,8 +119,8 @@ function mergeSettings(settings, config) {
  * and with the same globs, so new files get the rules of their path. `eslintRules` stay with ESLint. ESLint
  * keeps earlier options on a severity-only entry and Oxlint drops them, so such an entry fails instead.
  */
-export function defineOxlintConfig({ tsconfigRootDir }) {
-    const configs = defineConfig({ tsconfigRootDir });
+export function defineOxlintConfig(options) {
+    const configs = defineConfig(options);
     const live = liveRules(configs);
     const { translate, native, js } = ruleTranslator();
     const settings = {};

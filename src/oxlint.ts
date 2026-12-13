@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { DummyRuleMap, OxlintConfig, OxlintGlobals, OxlintOverride } from 'oxlint';
 
 import { defineConfig } from './eslint.ts';
+import type { ConfigOptions } from './eslint.ts';
 import { eslintRules, jsRules, nativeRules } from './hybrid-rules.ts';
 
 // Oxlint plugins that hold the native rules of each ESLint namespace; core rules need none.
@@ -164,8 +165,8 @@ function mergeSettings(settings: Record<string, unknown>, config: Linter.Config)
  * and with the same globs, so new files get the rules of their path. `eslintRules` stay with ESLint. ESLint
  * keeps earlier options on a severity-only entry and Oxlint drops them, so such an entry fails instead.
  */
-export function defineOxlintConfig({ tsconfigRootDir }: { tsconfigRootDir: string }): OxlintConfig {
-  const configs = defineConfig({ tsconfigRootDir });
+export function defineOxlintConfig(options: ConfigOptions): OxlintConfig {
+  const configs = defineConfig(options);
   const live = liveRules(configs);
   const { translate, native, js } = ruleTranslator();
   const settings: Record<string, unknown> = {};

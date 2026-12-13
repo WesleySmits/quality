@@ -16,8 +16,35 @@ Pin a release tag in `package.json`:
 
 Compiled ESM JavaScript and `.d.ts` files are committed in `dist/` (and verified by `pnpm check:dist`) so `pnpm`, `bun`, and `npm` consumers require zero build scripts at install time.
 
+### Plain TypeScript and opt-in modules
+
+Until a release includes the root preset, pin the full Git commit that provides it. The v0.4.0 tag only has the combined lint presets.
+
+The root export defaults to plain TypeScript, including the shared type-safety, class, imports, layout, suppression and test policies. It enables no React, accessibility or TanStack Router rules:
+
+```ts
+import { defineOxlintConfig } from '@wesley/quality';
+
+export default defineOxlintConfig({ tsconfigRootDir: import.meta.dirname });
+```
+
+Enable modules independently with `react: true` and `tanstackRouter: true` in the same options object. React adds component, accessibility and effect policies; Router adds route property order and internal-anchor policies. For example:
+
+```ts
+export default defineOxlintConfig({
+  tsconfigRootDir: import.meta.dirname,
+  react: true,
+  tanstackRouter: true,
+});
+```
+
+The existing `/oxlint` and `/eslint` entrypoints retain their combined React + Router defaults; they accept the same flags to turn individual modules off. `/react` continues to provide the existing effect hooks. React users still run `/eslint-rest` for the two typed React rules that Oxlint cannot execute; plain TypeScript does not need that remainder.
+
+Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the matching `oxlint-tsgolint` version required by your Oxlint release for type-aware linting (1.97.0 requires 7.0.2008 or later). Consumers may use TypeScript 7.0.2: the ESLint-based JS plugins use this package's private TypeScript 6.0.3 dependency, rather than expecting the consumer compiler to expose the old JavaScript compiler API. Native type-aware rules use Oxlint's tsgolint. React, Stylelint and Prettier are optional peers; install the tools and runtimes for the entrypoints you use. The ESLint engine is included for the shared config translation and JS plugins.
+
 ## Subpath exports
 
+- `@wesley/quality` — plain TypeScript `defineOxlintConfig({ tsconfigRootDir, react?, tanstackRouter? })`
 - `@wesley/quality/oxlint` — `defineOxlintConfig({ tsconfigRootDir })`
 - `@wesley/quality/eslint` — `defineConfig({ tsconfigRootDir })`
 - `@wesley/quality/eslint-rest` — `defineRestConfig({ tsconfigRootDir })`
@@ -62,7 +89,7 @@ const src = useObjectUrl(file); // revoked on change and unmount; null until rea
 
 `useEventListener` takes `'window'`, `'document'` (resolved in the effect, so server rendering is safe), any `EventTarget`, or `null` to unsubscribe. Event names and event types are inferred for windows, documents, HTML and SVG elements and `MediaQueryList`.
 
-Adopt the rule by upgrading `@wesley/quality`: both presets enable it. Replace any `wesley/no-component-use-effect` directive, which this rule supersedes.
+Adopt the rule through the combined presets or the root preset's `react: true` option. Replace any `wesley/no-component-use-effect` directive, which this rule supersedes.
 
 If an effect is truly needed and no primitive fits, such as a third-party widget's imperative lifecycle, suppress the single call with the constraint that forces it. The explained-suppression policy rejects blanket or reasonless directives:
 

@@ -31,12 +31,16 @@ function readReactVersion(tsconfigRootDir) {
     }
     return undefined;
 }
-export function defineConfig({ tsconfigRootDir }) {
+/** Legacy ESLint consumers keep the combined preset unless they explicitly select modules. */
+export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstackRouter = true, }) {
     const version = readReactVersion(tsconfigRootDir);
     const reactSettings = version ? { settings: { react: { version } } } : {};
     const reactRules = Object.fromEntries(Object.keys(eslintReact.configs['strict-type-checked'].rules ?? {}).map((rule) => [rule, 'error']));
     return eslintConfig({ ignores: ignoredPaths }, js.configs.recommended, tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked, {
-        languageOptions: { parserOptions: { projectService: true, tsconfigRootDir }, globals: globals.browser },
+        languageOptions: {
+            parserOptions: { projectService: true, tsconfigRootDir },
+            globals: globals.browser,
+        },
         linterOptions: { reportUnusedDisableDirectives: 'error' },
         plugins: {
             perfectionist,
@@ -57,40 +61,50 @@ export function defineConfig({ tsconfigRootDir }) {
             ],
             'perfectionist/sort-named-imports': 'error',
         },
-    }, { files: ['**/*.{jsx,tsx}'], ...eslintReact.configs['strict-type-checked'], rules: reactRules }, { files: ['**/*.{jsx,tsx}'], extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended] }, {
-        files: ['**/*.{jsx,tsx}'],
-        // TanStack Router's Link and the Link atom both render an anchor.
-        settings: { 'jsx-a11y': { components: { Link: 'a' } } },
-        rules: semanticRules,
-    }, {
-        files: ['**/*.{jsx,tsx}'],
-        ignores: ['src/routes/**', ...testFiles],
-        plugins: { react },
-        ...reactSettings,
-        rules: { 'react/no-multi-comp': ['error', { ignoreStateless: false }] },
-    }, {
-        files: ['src/components/**/*.{jsx,tsx}'],
-        ignores: ['src/components/foundations/**', ...testFiles],
-        plugins: { react },
-        ...reactSettings,
-        rules: {
-            'react/jsx-no-literals': ['error', { noStrings: true, ignoreProps: true, allowedStrings: ['✓', '×', '*'] }],
-        },
-    }, {
-        // Keep presentation components free of ad-hoc timers; dedicated `use*.ts(x)` hooks are exempt.
-        files: ['src/components/**/*.{jsx,tsx}'],
-        ignores: testFiles,
-        rules: { 'wesley/no-component-imperative-timer': 'error' },
-    }, {
-        // Side effects go through @wesley/quality/react. See README for the explained escape hatch.
-        files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
-        ignores: testFiles,
-        rules: { 'wesley/no-raw-effects': 'error' },
-    }, {
-        files: ['src/routes/**/*.{ts,tsx}'],
-        extends: [router.configs['flat/recommended']],
-        rules: { '@tanstack/router/create-route-property-order': 'error' },
-    }, { files: ['**/*.{ts,tsx}'], rules: classRules }, {
+    }, ...(withReact
+        ? eslintConfig({ files: ['**/*.{jsx,tsx}'], ...eslintReact.configs['strict-type-checked'], rules: reactRules }, {
+            files: ['**/*.{jsx,tsx}'],
+            extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],
+        }, {
+            files: ['**/*.{jsx,tsx}'],
+            // TanStack Router's Link and the Link atom both render an anchor.
+            settings: { 'jsx-a11y': { components: { Link: 'a' } } },
+            rules: semanticRules,
+        }, {
+            files: ['**/*.{jsx,tsx}'],
+            ignores: ['src/routes/**', ...testFiles],
+            plugins: { react },
+            ...reactSettings,
+            rules: { 'react/no-multi-comp': ['error', { ignoreStateless: false }] },
+        }, {
+            files: ['src/components/**/*.{jsx,tsx}'],
+            ignores: ['src/components/foundations/**', ...testFiles],
+            plugins: { react },
+            ...reactSettings,
+            rules: {
+                'react/jsx-no-literals': [
+                    'error',
+                    { noStrings: true, ignoreProps: true, allowedStrings: ['✓', '×', '*'] },
+                ],
+            },
+        }, {
+            // Keep presentation components free of ad-hoc timers; dedicated `use*.ts(x)` hooks are exempt.
+            files: ['src/components/**/*.{jsx,tsx}'],
+            ignores: testFiles,
+            rules: { 'wesley/no-component-imperative-timer': 'error' },
+        }, {
+            // Side effects go through @wesley/quality/react. See README for the explained escape hatch.
+            files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
+            ignores: testFiles,
+            rules: { 'wesley/no-raw-effects': 'error' },
+        })
+        : []), ...(tanstackRouter
+        ? eslintConfig({
+            files: ['src/routes/**/*.{ts,tsx}'],
+            extends: [router.configs['flat/recommended']],
+            rules: { '@tanstack/router/create-route-property-order': 'error' },
+        })
+        : []), { files: ['**/*.{ts,tsx}'], rules: classRules }, {
         files: ['**/*.ts'],
         ignores: ['**/*.d.ts', ...testFiles],
         rules: {
@@ -99,26 +113,30 @@ export function defineConfig({ tsconfigRootDir }) {
                 { allowExpressions: true, allowTypedFunctionExpressions: true, allowHigherOrderFunctions: true },
             ],
         },
-    }, { files: ['src/**/*.{ts,tsx}'], ignores: ['**/*.d.ts', ...testFiles], rules: { 'wesley/class-file': 'error' } }, { files: ['**/*.types.ts'], rules: { 'wesley/type-file': 'error' } }, {
-        // Application code can use the router; presentation layers do not depend on it.
-        files: ['src/**/*.tsx'],
-        ignores: ['src/components/**', ...testFiles],
-        rules: { 'wesley/internal-anchor': 'error' },
-    }, {
+    }, { files: ['src/**/*.{ts,tsx}'], ignores: ['**/*.d.ts', ...testFiles], rules: { 'wesley/class-file': 'error' } }, { files: ['**/*.types.ts'], rules: { 'wesley/type-file': 'error' } }, ...(tanstackRouter
+        ? eslintConfig({
+            // Application code can use the router; presentation layers do not depend on it.
+            files: ['src/**/*.tsx'],
+            ignores: ['src/components/**', ...testFiles],
+            rules: { 'wesley/internal-anchor': 'error' },
+        })
+        : []), {
         files: ['src/**/*.{ts,tsx}'],
         ignores: testFiles,
         rules: {
             'no-restricted-imports': ['error', { patterns: productionImportPatterns }],
         },
-    }, {
-        // Rule options do not merge across config objects, so repeat the fixture and class restrictions.
-        files: ['src/components/**/*.{ts,tsx}'],
-        ignores: testFiles,
-        rules: {
-            'no-restricted-imports': ['error', { patterns: [...productionImportPatterns, ...uiImportPatterns] }],
-            'no-restricted-syntax': [...classRules['no-restricted-syntax'], ...uiImportSyntax],
-        },
-    }, {
+    }, ...(withReact
+        ? eslintConfig({
+            // Rule options do not merge across config objects, so repeat the fixture and class restrictions.
+            files: ['src/components/**/*.{ts,tsx}'],
+            ignores: testFiles,
+            rules: {
+                'no-restricted-imports': ['error', { patterns: [...productionImportPatterns, ...uiImportPatterns] }],
+                'no-restricted-syntax': [...classRules['no-restricted-syntax'], ...uiImportSyntax],
+            },
+        })
+        : []), {
         files: testFiles,
         rules: {
             'max-lines': ['error', { max: 350, skipBlankLines: true, skipComments: true }],

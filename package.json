@@ -19,6 +19,10 @@
     "fallow-oxlint.json"
   ],
   "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./eslint": {
       "types": "./dist/eslint.d.ts",
       "default": "./dist/eslint.js"
@@ -81,6 +85,7 @@
     "@typescript-eslint/eslint-plugin": "8.70.1",
     "@typescript-eslint/parser": "8.70.1",
     "@typescript-eslint/utils": "8.70.1",
+    "eslint": "10.11.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-perfectionist": "5.12.0",
@@ -88,21 +93,26 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-react-x": "5.26.5",
     "globals": "17.12.0",
-    "oxlint-plugin-eslint": "1.90.0",
+    "oxlint-plugin-eslint": "1.97.0",
     "stylelint-config-recommended": "18.0.0",
     "stylelint-order": "8.1.2",
     "stylelint-plugin-defensive-css": "2.9.7",
-    "typescript-eslint": "8.70.1"
+    "typescript-eslint": "8.70.1",
+    "typescript": "6.0.3"
   },
   "peerDependencies": {
-    "eslint": "^10.0.0",
-    "oxlint": "1.90.0",
+    "oxlint": ">=1.90.0 <2",
     "prettier": "^3.0.0",
     "react": "^19.2.0",
-    "stylelint": "^17.0.0",
-    "typescript": ">=6.0.0 <6.1.0"
+    "stylelint": "^17.0.0"
   },
   "peerDependenciesMeta": {
+    "prettier": {
+      "optional": true
+    },
+    "stylelint": {
+      "optional": true
+    },
     "react": {
       "optional": true
     }
@@ -113,15 +123,13 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "eslint": "10.11.0",
     "fallow": "3.28.0",
-    "oxlint": "1.90.0",
-    "oxlint-tsgolint": "7.0.2005",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2008",
     "postcss": "8.5.28",
     "prettier": "3.9.9",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "stylelint": "17.16.0",
-    "typescript": "6.0.3"
+    "stylelint": "17.16.0"
   }
 }

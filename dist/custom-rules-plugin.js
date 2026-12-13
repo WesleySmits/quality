@@ -2,6 +2,8 @@ import { classFile } from "./class-file.js";
 import { noComponentImperativeTimer } from "./component-nuance-apis.js";
 import { internalAnchor } from "./internal-anchor.js";
 import { noLowValueComments } from "./low-value-comments.js";
+import { preferAbortSignalTimeout, preferPromiseWithResolvers } from "./modern-async.js";
+import { preferArrayCopyMethods, preferTextDecoder } from "./modern-builtins.js";
 import { noRawEffects } from "./raw-effects.js";
 import { explainedSuppression } from "./suppression.js";
 import { deterministicTests, noTestTimeout } from "./test-policy.js";
@@ -18,6 +20,10 @@ export default {
         'no-low-value-comments': noLowValueComments,
         'no-raw-effects': noRawEffects,
         'no-test-timeout': noTestTimeout,
+        'prefer-abort-signal-timeout': preferAbortSignalTimeout,
+        'prefer-array-copy-methods': preferArrayCopyMethods,
+        'prefer-promise-with-resolvers': preferPromiseWithResolvers,
+        'prefer-text-decoder': preferTextDecoder,
         'type-file': typeFile,
     },
 };

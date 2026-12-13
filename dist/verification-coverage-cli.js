@@ -76,7 +76,7 @@ function createGitCommitReader(root, commitSha, prefix) {
         }
     }
     return {
-        listMarkdownFiles: () => [...files].sort(),
+        listMarkdownFiles: () => Array.from(files).sort(),
         readFile: (relativePath) => {
             if (!relativePath.startsWith(prefix) || !files.has(relativePath.slice(prefix.length))) {
                 throw new Error(`Committed recipe is missing or not a regular file at ${commitSha}: ${relativePath}`);

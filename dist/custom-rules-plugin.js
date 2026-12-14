@@ -1,5 +1,8 @@
 import { classFile } from "./class-file.js";
+import { classHandlersLast } from "./class-handlers-last.js";
 import { noComponentImperativeTimer } from "./component-nuance-apis.js";
+import { eventHandlerMethod } from "./event-handler-method.js";
+import { exportsFirst } from "./exports-first.js";
 import { internalAnchor } from "./internal-anchor.js";
 import { noLowValueComments } from "./low-value-comments.js";
 import { noRawEffects } from "./raw-effects.js";
@@ -11,8 +14,11 @@ export default {
     meta: { name: 'wesley' },
     rules: {
         'class-file': classFile,
+        'class-handlers-last': classHandlersLast,
         'deterministic-tests': deterministicTests,
+        'event-handler-method': eventHandlerMethod,
         'explained-suppression': explainedSuppression,
+        'exports-first': exportsFirst,
         'internal-anchor': internalAnchor,
         'no-component-imperative-timer': noComponentImperativeTimer,
         'no-low-value-comments': noLowValueComments,

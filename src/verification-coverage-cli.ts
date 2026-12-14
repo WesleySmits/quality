@@ -18,6 +18,48 @@ interface CliOptions {
   readonly checkMapOnly: boolean;
 }
 
+export function runCli(argv: readonly string[]): string {
+  const options = parseArgs(argv);
+  const root = git(['rev-parse', '--show-toplevel']).trim();
+  const prefix = normalizeFeaturesDir(options.featuresDir);
+  if (options.checkMapOnly) {
+    const recipes = validateFeatureMap(root, options.featuresDir);
+
+    return `passed: verified feature map in ${prefix} (${String(recipes.size)} recipes)`;
+  }
+
+  const prRaw: unknown = JSON.parse(readFileSync(options.prJsonPath ?? '', 'utf8'));
+  const pr = parsePullRequestSummary(prRaw);
+  if (!fullCommitShaPattern.test(pr.head.sha)) {
+    throw new Error('PR JSON head.sha must be a 40-character hex commit SHA.');
+  }
+
+  const head = git(['rev-parse', 'HEAD'], root).trim();
+  if (head.toLowerCase() !== pr.head.sha.toLowerCase()) {
+    throw new Error('Checkout HEAD does not match the current PR head.');
+  }
+
+  const baseSha = pr.base?.sha;
+  if (!baseSha || !fullCommitShaPattern.test(baseSha)) {
+    throw new Error('PR JSON base.sha must be a 40-character hex commit SHA.');
+  }
+
+  const mergeBase = git(['merge-base', baseSha, head], root).trim();
+  const changed = new Set(
+    git(['diff', '--name-only', '--no-renames', '-z', mergeBase, head], root)
+      .split('\0')
+      .filter((entry) => entry !== ''),
+  );
+
+  return validateVerificationCoverage({
+    root,
+    featuresDir: options.featuresDir,
+    pr,
+    changedFiles: changed,
+    reader: createGitCommitReader(root, head, prefix),
+  });
+}
+
 function validateCliOptions(options: CliOptions): CliOptions {
   if (options.featuresDir === '') {
     throw new Error('Usage: wesley-verification-coverage --features <dir> (--pr-json <file> | --check-map-only)');
@@ -112,48 +154,6 @@ function createGitCommitReader(root: string, commitSha: string, prefix: string):
       return git(['show', `${commitSha}:${relativePath}`], root);
     },
   };
-}
-
-export function runCli(argv: readonly string[]): string {
-  const options = parseArgs(argv);
-  const root = git(['rev-parse', '--show-toplevel']).trim();
-  const prefix = normalizeFeaturesDir(options.featuresDir);
-  if (options.checkMapOnly) {
-    const recipes = validateFeatureMap(root, options.featuresDir);
-
-    return `passed: verified feature map in ${prefix} (${String(recipes.size)} recipes)`;
-  }
-
-  const prRaw: unknown = JSON.parse(readFileSync(options.prJsonPath ?? '', 'utf8'));
-  const pr = parsePullRequestSummary(prRaw);
-  if (!fullCommitShaPattern.test(pr.head.sha)) {
-    throw new Error('PR JSON head.sha must be a 40-character hex commit SHA.');
-  }
-
-  const head = git(['rev-parse', 'HEAD'], root).trim();
-  if (head.toLowerCase() !== pr.head.sha.toLowerCase()) {
-    throw new Error('Checkout HEAD does not match the current PR head.');
-  }
-
-  const baseSha = pr.base?.sha;
-  if (!baseSha || !fullCommitShaPattern.test(baseSha)) {
-    throw new Error('PR JSON base.sha must be a 40-character hex commit SHA.');
-  }
-
-  const mergeBase = git(['merge-base', baseSha, head], root).trim();
-  const changed = new Set(
-    git(['diff', '--name-only', '--no-renames', '-z', mergeBase, head], root)
-      .split('\0')
-      .filter((entry) => entry !== ''),
-  );
-
-  return validateVerificationCoverage({
-    root,
-    featuresDir: options.featuresDir,
-    pr,
-    changedFiles: changed,
-    reader: createGitCommitReader(root, head, prefix),
-  });
 }
 
 function isExecutedDirectly(): boolean {

@@ -28,6 +28,8 @@ export const sourceRules = {
     'no-param-reassign': 'error',
     'object-shorthand': 'error',
     'prefer-template': 'error',
+    'wesley/event-handler-method': 'error',
+    'wesley/exports-first': 'error',
     'wesley/no-low-value-comments': 'error',
     '@typescript-eslint/consistent-type-imports': 'error',
     '@typescript-eslint/consistent-type-exports': 'error',
@@ -45,8 +47,32 @@ export const layoutRules = {
     curly: ['error', 'all'],
     '@stylistic/padding-line-between-statements': [
         'error',
-        { blankLine: 'always', prev: 'block-like', next: '*' },
-        { blankLine: 'always', prev: '*', next: 'return' },
+        { blankLine: 'always', prev: 'directive', next: '*' },
+        { blankLine: 'any', prev: 'directive', next: 'directive' },
+        { blankLine: 'always', prev: 'import', next: '*' },
+        { blankLine: 'any', prev: 'import', next: 'import' },
+        { blankLine: 'always', prev: ['interface', 'type', 'enum'], next: '*' },
+        { blankLine: 'always', prev: '*', next: ['interface', 'type', 'enum'] },
+        { blankLine: 'any', prev: ['interface', 'type', 'enum'], next: ['interface', 'type', 'enum'] },
+        { blankLine: 'always', prev: 'export', next: '*' },
+        { blankLine: 'always', prev: '*', next: 'export' },
+        { blankLine: 'any', prev: 'singleline-export', next: 'singleline-export' },
+        { blankLine: 'always', prev: ['block-like', 'class'], next: '*' },
+        { blankLine: 'always', prev: '*', next: ['function', 'class'] },
+        { blankLine: 'always', prev: ['case', 'default'], next: ['case', 'default'] },
+        { blankLine: 'any', prev: { selector: 'SwitchCase[consequent.length=0]' }, next: ['case', 'default'] },
+        { blankLine: 'always', prev: '*', next: ['return', 'throw'] },
+        { blankLine: 'any', prev: 'function-overload', next: ['function', 'function-overload'] },
+        {
+            blankLine: 'any',
+            prev: { selector: 'ExportNamedDeclaration[declaration.type="TSDeclareFunction"][declaration.declare!=true]' },
+            next: { selector: 'ExportNamedDeclaration[declaration.type=/^(?:FunctionDeclaration|TSDeclareFunction)$/]' },
+        },
+        {
+            blankLine: 'any',
+            prev: { selector: 'ExportDefaultDeclaration[declaration.type="TSDeclareFunction"][declaration.declare!=true]' },
+            next: { selector: 'ExportDefaultDeclaration[declaration.type=/^(?:FunctionDeclaration|TSDeclareFunction)$/]' },
+        },
     ],
 };
 // Ranks run top to bottom; members inside one array share a rank and keep
@@ -73,6 +99,7 @@ export const classRules = {
         { default: 'never', classes: classMemberOrder, classExpressions: classMemberOrder },
     ],
     'grouped-accessor-pairs': ['error', 'getBeforeSet'],
+    'wesley/class-handlers-last': 'error',
     'no-restricted-syntax': [
         'error',
         {

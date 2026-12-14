@@ -61,9 +61,16 @@ Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the mat
 ## Custom `wesley/*` rules
 
 - `wesley/class-file`, `wesley/type-file`, `wesley/internal-anchor`, `wesley/explained-suppression`, `wesley/deterministic-tests`, `wesley/no-test-timeout`
+- `wesley/event-handler-method` — requires event listener registrations (`addEventListener`, `on`, `once`, `addListener`, `prependListener`, `prependOnceListener`) and removals (`removeEventListener`, `off`, `removeListener`) to pass a `handle*` / `#handle*` handler reference (or, on registrations, `.bind(...)` on a handler or a single-call arrow wrapper with simple forwarding arguments such as `(event) => { this.#handleKeyDown(event); }` to satisfy `@typescript-eslint/unbound-method`). Inline business logic, fresh inline/bound functions on removals, and non-`handle*` references are rejected; `node:events` `on`/`once` helpers, DOM `EventListenerObject` (`this` / `{ handleEvent }`), and test files are exempt. Promise `resolve`/`reject` listeners or unrelated `.on(name, fn)` DSLs should either delegate through a `handle*` helper or use a reasoned suppression.
+- `wesley/class-handlers-last` — requires `#handle*` and private `handle*` event-handler instance methods (including arrow/function class fields) to sit at the bottom of a class's private-method block, after non-handler private instance methods, aligning cleanly with `@typescript-eslint/member-ordering`.
+- `wesley/exports-first` — in function modules (files without a class), requires exported top-level functions and exported function variables to appear before module-private helper functions.
 - `wesley/no-low-value-comments` — comments may only state contracts, decisions and non-obvious usage. Rejects section dividers, test-step labels, TODO/FIXME/HACK without a linked issue, bare issue numbers, JSDoc types in TypeScript, empty JSDoc tags, commented-out code, comments that repeat the next declaration's name, and comments longer than four lines. Directives and license headers are exempt.
 - `wesley/no-raw-effects` — disallows raw `useEffect` and `useLayoutEffect` (named, renamed, `React.*` or destructured from React) in every source file, hooks included. Tests and stories are exempt. See [Effects](#effects).
 - `wesley/no-component-imperative-timer` — disallows imperative `setTimeout`/`setInterval`/`requestAnimationFrame`/`requestIdleCallback` in `src/components/**/*.{jsx,tsx}` (dedicated `use*.ts(x)` hooks and tests/stories are exempt)
+
+## Layout and blank lines
+
+The shared layout preset enables `curly: ['error', 'all']` and `@stylistic/padding-line-between-statements` in both ESLint and Oxlint to keep blank lines consistent between logical blocks: after directive prologues and imports, between type/interface/enum groups and runtime code, around functions, classes, exports (allowing compact single-line export groups), block-like statements, non-empty `switch` cases (keeping fallthrough cases grouped), and before `return` / `throw`, while keeping TypeScript function overloads attached to their implementations.
 
 ## Effects
 

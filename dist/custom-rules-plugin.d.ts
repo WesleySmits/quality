@@ -5,8 +5,11 @@ declare const _default: {
     };
     rules: {
         'class-file': import("./rule.types.ts").TypedRule<"function" | "filename" | "uppercase" | "anonymous">;
+        'class-handlers-last': import("./rule.types.ts").TypedRule<"handlersLast">;
         'deterministic-tests': import("./rule.types.ts").TypedRule<"focus" | "skip" | "retry" | "sleep" | "waitForTimeout">;
+        'event-handler-method': import("./rule.types.ts").TypedRule<import("./event-handler-checks.ts").ListenerProblem>;
         'explained-suppression': import("./rule.types.ts").TypedRule<"reason" | "blanket">;
+        'exports-first': import("./rule.types.ts").TypedRule<"exportsFirst" | "defaultExportFirst">;
         'internal-anchor': import("./rule.types.ts").TypedRule<"route">;
         'no-component-imperative-timer': import("./rule.types.ts").TypedRule<"timer">;
         'no-low-value-comments': import("./rule.types.ts").TypedRule<"bareIssue" | "commentedCode" | "divider" | "emptyTag" | "jsdocType" | "longComment" | "restatement" | "testStep" | "untrackedTask">;

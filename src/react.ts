@@ -28,14 +28,6 @@ export type EventOf<Target extends ListenerTarget, Type extends string> = [Event
     ? EventMapOf<Target>[Type]
     : Event;
 
-function resolveTarget(target: ListenerTarget): EventTarget {
-  if (target === 'window') {
-    return window;
-  }
-
-  return target === 'document' ? document : target;
-}
-
 /**
  * Calls `callback` once, `delay` milliseconds after the delay is set. A new delay restarts the timer and
  * `null` cancels it. The latest callback runs, so passing an inline function does not restart the timer.
@@ -110,4 +102,12 @@ export function useObjectUrl(blob: Blob | null): string | null {
   }, [blob]);
 
   return entry?.blob === blob ? entry.url : null;
+}
+
+function resolveTarget(target: ListenerTarget): EventTarget {
+  if (target === 'window') {
+    return window;
+  }
+
+  return target === 'document' ? document : target;
 }

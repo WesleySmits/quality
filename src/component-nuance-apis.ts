@@ -9,28 +9,6 @@ const hookFilePattern = /^use[A-Z0-9].*\.[cm]?[jt]sx?$/;
 const timerGlobals = new Set(['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback']);
 const globalHosts = new Set(['window', 'globalThis', 'self']);
 
-const isHookFile = (filename: string): boolean => hookFilePattern.test(path.basename(filename));
-
-function isRuleNode(node: unknown): node is Rule.Node {
-  return typeof node === 'object' && node !== null && 'type' in node;
-}
-
-function staticStringValue(node: unknown): string | undefined {
-  if (!isRuleNode(node)) {
-    return undefined;
-  }
-
-  if (node.type === 'Literal' && typeof node.value === 'string') {
-    return node.value;
-  }
-
-  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
-    return node.quasis[0]?.value.cooked ?? undefined;
-  }
-
-  return undefined;
-}
-
 export function staticPropertyName(node: TSESTree.MemberExpression): string | undefined {
   if (!node.computed && node.property.type === AST_NODE_TYPES.Identifier) {
     return node.property.name;
@@ -68,25 +46,6 @@ export function scopeOf(sourceCode: { getScope(node: Rule.Node): Scope.Scope }, 
   return isRuleNode(node) ? sourceCode.getScope(node) : null;
 }
 
-function imperativeTimerName(callee: TSESTree.Expression, scope: Scope.Scope): string | undefined {
-  if (callee.type === AST_NODE_TYPES.Identifier && timerGlobals.has(callee.name)) {
-    return isLocalDeclaration(findVariable(scope, callee.name)) ? undefined : callee.name;
-  }
-
-  if (
-    callee.type === AST_NODE_TYPES.MemberExpression &&
-    callee.object.type === AST_NODE_TYPES.Identifier &&
-    globalHosts.has(callee.object.name) &&
-    !isLocalDeclaration(findVariable(scope, callee.object.name))
-  ) {
-    const property = staticPropertyName(callee);
-
-    return property !== undefined && timerGlobals.has(property) ? property : undefined;
-  }
-
-  return undefined;
-}
-
 /**
  * Imperative browser timers inside presentation components frequently leak or encode fragile
  * timing assumptions. Use CSS transitions, event handlers or `useTimeout` from `@wesley/quality/react`.
@@ -117,3 +76,44 @@ export const noComponentImperativeTimer: TypedRule<'timer'> = {
     };
   },
 };
+
+const isHookFile = (filename: string): boolean => hookFilePattern.test(path.basename(filename));
+
+function isRuleNode(node: unknown): node is Rule.Node {
+  return typeof node === 'object' && node !== null && 'type' in node;
+}
+
+function staticStringValue(node: unknown): string | undefined {
+  if (!isRuleNode(node)) {
+    return undefined;
+  }
+
+  if (node.type === 'Literal' && typeof node.value === 'string') {
+    return node.value;
+  }
+
+  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
+    return node.quasis[0]?.value.cooked ?? undefined;
+  }
+
+  return undefined;
+}
+
+function imperativeTimerName(callee: TSESTree.Expression, scope: Scope.Scope): string | undefined {
+  if (callee.type === AST_NODE_TYPES.Identifier && timerGlobals.has(callee.name)) {
+    return isLocalDeclaration(findVariable(scope, callee.name)) ? undefined : callee.name;
+  }
+
+  if (
+    callee.type === AST_NODE_TYPES.MemberExpression &&
+    callee.object.type === AST_NODE_TYPES.Identifier &&
+    globalHosts.has(callee.object.name) &&
+    !isLocalDeclaration(findVariable(scope, callee.object.name))
+  ) {
+    const property = staticPropertyName(callee);
+
+    return property !== undefined && timerGlobals.has(property) ? property : undefined;
+  }
+
+  return undefined;
+}

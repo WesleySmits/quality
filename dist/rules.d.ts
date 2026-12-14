@@ -26,6 +26,8 @@ export declare const sourceRules: {
     'no-param-reassign': "error";
     'object-shorthand': "error";
     'prefer-template': "error";
+    'wesley/event-handler-method': "error";
+    'wesley/exports-first': "error";
     'wesley/no-low-value-comments': "error";
     '@typescript-eslint/consistent-type-imports': "error";
     '@typescript-eslint/consistent-type-exports': "error";
@@ -50,6 +52,80 @@ export declare const layoutRules: {
         blankLine: string;
         prev: string;
         next: string;
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string;
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string;
+    }, {
+        blankLine: string;
+        prev: string[];
+        next: string;
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string[];
+    }, {
+        blankLine: string;
+        prev: string[];
+        next: string[];
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string;
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string;
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string;
+    }, {
+        blankLine: string;
+        prev: string[];
+        next: string;
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string[];
+    }, {
+        blankLine: string;
+        prev: string[];
+        next: string[];
+    }, {
+        blankLine: string;
+        prev: {
+            selector: string;
+        };
+        next: string[];
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string[];
+    }, {
+        blankLine: string;
+        prev: string;
+        next: string[];
+    }, {
+        blankLine: string;
+        prev: {
+            selector: string;
+        };
+        next: {
+            selector: string;
+        };
+    }, {
+        blankLine: string;
+        prev: {
+            selector: string;
+        };
+        next: {
+            selector: string;
+        };
     }];
 };
 export declare const classRules: {
@@ -62,6 +138,7 @@ export declare const classRules: {
         classExpressions: (string | string[])[];
     }];
     'grouped-accessor-pairs': ["error", string];
+    'wesley/class-handlers-last': "error";
     'no-restricted-syntax': ["error", {
         selector: string;
         message: string;

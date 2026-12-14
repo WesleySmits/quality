@@ -13,10 +13,6 @@ export function normalizeFeaturesDir(featuresDir) {
     }
     return `${segments.join('/')}/`;
 }
-function isContainedPath(parentRealPath, candidateRealPath) {
-    const relative = path.relative(parentRealPath, candidateRealPath);
-    return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
-}
 /** Filesystem reader enforcing strict realpath containment inside the checkout and feature map directory. */
 export function createFilesystemReader(root, prefix) {
     const realRoot = realpathSync(path.resolve(root));
@@ -44,6 +40,39 @@ export function createFilesystemReader(root, prefix) {
             return readFileSync(realFile, 'utf8');
         },
     };
+}
+/** Remove Markdown HTML comments and fenced code blocks (including inside blockquotes) in context. */
+export function stripIgnoredMarkdown(markdown) {
+    const lines = markdown.replaceAll('\r\n', '\n').split('\n');
+    const kept = [];
+    let fence = null;
+    let inComment = false;
+    for (const rawLine of lines) {
+        const { depth, rest } = splitBlockquotePrefix(rawLine);
+        if (fence !== null && depth >= fence.quoteDepth) {
+            if (isClosingFence(rest, fence)) {
+                fence = null;
+            }
+            continue;
+        }
+        // Leaving the blockquote implicitly terminates any unclosed fence inside it.
+        fence = null;
+        if (!inComment) {
+            const opening = matchOpeningFence(rest);
+            if (opening !== null) {
+                fence = { char: opening.char, len: opening.len, quoteDepth: depth };
+                continue;
+            }
+        }
+        const stripped = stripCommentsOutsideFences(rawLine, inComment);
+        inComment = stripped.inComment;
+        kept.push(stripped.text);
+    }
+    return kept.join('\n');
+}
+function isContainedPath(parentRealPath, candidateRealPath) {
+    const relative = path.relative(parentRealPath, candidateRealPath);
+    return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 function stripCommentsOutsideFences(line, inComment) {
     let cursor = 0;
@@ -99,33 +128,4 @@ function matchOpeningFence(line) {
 function isClosingFence(line, fence) {
     const close = new RegExp(`^\\s{0,3}${fence.char}{${String(fence.len)},}\\s*$`);
     return close.test(line);
-}
-/** Remove Markdown HTML comments and fenced code blocks (including inside blockquotes) in context. */
-export function stripIgnoredMarkdown(markdown) {
-    const lines = markdown.replaceAll('\r\n', '\n').split('\n');
-    const kept = [];
-    let fence = null;
-    let inComment = false;
-    for (const rawLine of lines) {
-        const { depth, rest } = splitBlockquotePrefix(rawLine);
-        if (fence !== null && depth >= fence.quoteDepth) {
-            if (isClosingFence(rest, fence)) {
-                fence = null;
-            }
-            continue;
-        }
-        // Leaving the blockquote implicitly terminates any unclosed fence inside it.
-        fence = null;
-        if (!inComment) {
-            const opening = matchOpeningFence(rest);
-            if (opening !== null) {
-                fence = { char: opening.char, len: opening.len, quoteDepth: depth };
-                continue;
-            }
-        }
-        const stripped = stripCommentsOutsideFences(rawLine, inComment);
-        inComment = stripped.inComment;
-        kept.push(stripped.text);
-    }
-    return kept.join('\n');
 }

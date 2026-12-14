@@ -16,21 +16,6 @@ import wesley from "./custom-rules-plugin.js";
 import { classRules, ignoredPaths, layoutRules, productionImportPatterns, semanticRules, sourceRules, testFiles, uiImportPatterns, uiImportSyntax, } from "./rules.js";
 import { suppressionRules } from "./suppression.js";
 import { testPolicyFiles, timeoutPolicyFiles } from "./test-policy.js";
-function readReactVersion(tsconfigRootDir) {
-    try {
-        const reactPackage = createRequire(path.join(tsconfigRootDir, 'package.json'))('react/package.json');
-        if (reactPackage &&
-            typeof reactPackage === 'object' &&
-            'version' in reactPackage &&
-            typeof reactPackage.version === 'string') {
-            return reactPackage.version;
-        }
-    }
-    catch {
-        // Non-React packages can still use @wesley/quality without react installed.
-    }
-    return undefined;
-}
 /** Legacy ESLint consumers keep the combined preset unless they explicitly select modules. */
 export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstackRouter = true, }) {
     const version = readReactVersion(tsconfigRootDir);
@@ -142,6 +127,7 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
             'max-lines': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
             'max-lines-per-function': 'off',
             'max-classes-per-file': 'off',
+            'wesley/event-handler-method': 'off',
         },
     }, {
         files: ['**/*.{js,cjs,mjs}'],
@@ -153,4 +139,19 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
         files: ['**/*.config.{js,mjs,ts}'],
         rules: { 'max-lines-per-function': 'off', 'max-lines': 'off' },
     }, prettier, { rules: layoutRules });
+}
+function readReactVersion(tsconfigRootDir) {
+    try {
+        const reactPackage = createRequire(path.join(tsconfigRootDir, 'package.json'))('react/package.json');
+        if (reactPackage &&
+            typeof reactPackage === 'object' &&
+            'version' in reactPackage &&
+            typeof reactPackage.version === 'string') {
+            return reactPackage.version;
+        }
+    }
+    catch {
+        // Non-React packages can still use @wesley/quality without react installed.
+    }
+    return undefined;
 }

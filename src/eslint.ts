@@ -29,24 +29,6 @@ import {
 import { suppressionRules } from './suppression.ts';
 import { testPolicyFiles, timeoutPolicyFiles } from './test-policy.ts';
 
-function readReactVersion(tsconfigRootDir: string): string | undefined {
-  try {
-    const reactPackage: unknown = createRequire(path.join(tsconfigRootDir, 'package.json'))('react/package.json');
-    if (
-      reactPackage &&
-      typeof reactPackage === 'object' &&
-      'version' in reactPackage &&
-      typeof reactPackage.version === 'string'
-    ) {
-      return reactPackage.version;
-    }
-  } catch {
-    // Non-React packages can still use @wesley/quality without react installed.
-  }
-
-  return undefined;
-}
-
 export interface ConfigOptions {
   tsconfigRootDir: string;
   react?: boolean;
@@ -194,6 +176,7 @@ export function defineConfig({
         'max-lines': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
         'max-lines-per-function': 'off',
         'max-classes-per-file': 'off',
+        'wesley/event-handler-method': 'off',
       },
     },
     {
@@ -213,4 +196,22 @@ export function defineConfig({
     prettier,
     { rules: layoutRules },
   );
+}
+
+function readReactVersion(tsconfigRootDir: string): string | undefined {
+  try {
+    const reactPackage: unknown = createRequire(path.join(tsconfigRootDir, 'package.json'))('react/package.json');
+    if (
+      reactPackage &&
+      typeof reactPackage === 'object' &&
+      'version' in reactPackage &&
+      typeof reactPackage.version === 'string'
+    ) {
+      return reactPackage.version;
+    }
+  } catch {
+    // Non-React packages can still use @wesley/quality without react installed.
+  }
+
+  return undefined;
 }

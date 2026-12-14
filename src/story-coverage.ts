@@ -7,6 +7,34 @@ import { componentLayers } from './component-templates.ts';
 // `Button.tsx` is a component source; stories, tests, hooks, `index.tsx` and `.ts` helpers are not.
 const componentFile = /^[A-Z][A-Za-z0-9]*\.tsx$/;
 
+/**
+ * Check-only story coverage for the Atomic Design layers under `componentsDir`.
+ * A primary component is covered when a `.stories.tsx` file in its directory imports it,
+ * so composite stories such as one file for several flat pages remain valid.
+ */
+export async function findStoryCoverageProblems(componentsDir: string): Promise<string[]> {
+  // Fails for a missing components directory so a wrong path cannot pass silently.
+  await readdir(componentsDir);
+  const problems = [];
+  for (const layer of componentLayers) {
+    const layerDir = path.join(componentsDir, layer);
+    const entries = await readdir(layerDir, { recursive: true, withFileTypes: true }).catch(missingAsUndefined);
+    if (!entries) {
+      continue;
+    }
+
+    const directories = entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.relative(layerDir, path.join(entry.parentPath, entry.name)));
+    for (const directory of ['', ...directories]) {
+      const found = await directoryProblems(layerDir, directory);
+      problems.push(...found.map((problem) => path.join(layer, problem).split(path.sep).join('/')));
+    }
+  }
+
+  return problems.sort();
+}
+
 // A project may omit layers it does not use yet; other read failures still fail the check.
 function missingAsUndefined(error: unknown): undefined {
   if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
@@ -47,32 +75,4 @@ async function directoryProblems(layerDir: string, directory: string): Promise<s
   }
 
   return problems;
-}
-
-/**
- * Check-only story coverage for the Atomic Design layers under `componentsDir`.
- * A primary component is covered when a `.stories.tsx` file in its directory imports it,
- * so composite stories such as one file for several flat pages remain valid.
- */
-export async function findStoryCoverageProblems(componentsDir: string): Promise<string[]> {
-  // Fails for a missing components directory so a wrong path cannot pass silently.
-  await readdir(componentsDir);
-  const problems = [];
-  for (const layer of componentLayers) {
-    const layerDir = path.join(componentsDir, layer);
-    const entries = await readdir(layerDir, { recursive: true, withFileTypes: true }).catch(missingAsUndefined);
-    if (!entries) {
-      continue;
-    }
-
-    const directories = entries
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => path.relative(layerDir, path.join(entry.parentPath, entry.name)));
-    for (const directory of ['', ...directories]) {
-      const found = await directoryProblems(layerDir, directory);
-      problems.push(...found.map((problem) => path.join(layer, problem).split(path.sep).join('/')));
-    }
-  }
-
-  return problems.sort();
 }

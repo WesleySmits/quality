@@ -25,6 +25,9 @@ void describe('modular Oxlint presets', () => {
     assert.ok(names.includes('@typescript-eslint/no-unsafe-type-assertion'));
     assert.ok(names.includes('wesley/type-file'));
     assert.ok(names.includes('wesley/explained-suppression'));
+    assert.ok(names.includes('wesley/event-handler-method'));
+    assert.ok(names.includes('wesley/class-handlers-last'));
+    assert.ok(names.includes('wesley/exports-first'));
     assert.equal(
       names.some((name) => reactRules.test(name) || routerRules.test(name)),
       false,

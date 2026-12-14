@@ -2,6 +2,7 @@ import type { Linter } from 'eslint';
 import type { SourceCode } from 'eslint';
 
 import type { TypedRule } from './rule.types.ts';
+
 // Words that defer the work or only restate the mechanism. A reason names the constraint instead.
 const deferrals = 'todo|fixme|hack|xxx|wip|later|temp|temporary';
 const mechanical = [

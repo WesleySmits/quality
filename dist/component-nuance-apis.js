@@ -3,22 +3,6 @@ import path from 'node:path';
 const hookFilePattern = /^use[A-Z0-9].*\.[cm]?[jt]sx?$/;
 const timerGlobals = new Set(['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback']);
 const globalHosts = new Set(['window', 'globalThis', 'self']);
-const isHookFile = (filename) => hookFilePattern.test(path.basename(filename));
-function isRuleNode(node) {
-    return typeof node === 'object' && node !== null && 'type' in node;
-}
-function staticStringValue(node) {
-    if (!isRuleNode(node)) {
-        return undefined;
-    }
-    if (node.type === 'Literal' && typeof node.value === 'string') {
-        return node.value;
-    }
-    if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
-        return node.quasis[0]?.value.cooked ?? undefined;
-    }
-    return undefined;
-}
 export function staticPropertyName(node) {
     if (!node.computed && node.property.type === AST_NODE_TYPES.Identifier) {
         return node.property.name;
@@ -45,19 +29,6 @@ export function findVariable(scope, name) {
 export const isLocalDeclaration = (variable) => variable !== null && variable.defs.length > 0;
 export function scopeOf(sourceCode, node) {
     return isRuleNode(node) ? sourceCode.getScope(node) : null;
-}
-function imperativeTimerName(callee, scope) {
-    if (callee.type === AST_NODE_TYPES.Identifier && timerGlobals.has(callee.name)) {
-        return isLocalDeclaration(findVariable(scope, callee.name)) ? undefined : callee.name;
-    }
-    if (callee.type === AST_NODE_TYPES.MemberExpression &&
-        callee.object.type === AST_NODE_TYPES.Identifier &&
-        globalHosts.has(callee.object.name) &&
-        !isLocalDeclaration(findVariable(scope, callee.object.name))) {
-        const property = staticPropertyName(callee);
-        return property !== undefined && timerGlobals.has(property) ? property : undefined;
-    }
-    return undefined;
 }
 /**
  * Imperative browser timers inside presentation components frequently leak or encode fragile
@@ -87,3 +58,32 @@ export const noComponentImperativeTimer = {
         };
     },
 };
+const isHookFile = (filename) => hookFilePattern.test(path.basename(filename));
+function isRuleNode(node) {
+    return typeof node === 'object' && node !== null && 'type' in node;
+}
+function staticStringValue(node) {
+    if (!isRuleNode(node)) {
+        return undefined;
+    }
+    if (node.type === 'Literal' && typeof node.value === 'string') {
+        return node.value;
+    }
+    if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
+        return node.quasis[0]?.value.cooked ?? undefined;
+    }
+    return undefined;
+}
+function imperativeTimerName(callee, scope) {
+    if (callee.type === AST_NODE_TYPES.Identifier && timerGlobals.has(callee.name)) {
+        return isLocalDeclaration(findVariable(scope, callee.name)) ? undefined : callee.name;
+    }
+    if (callee.type === AST_NODE_TYPES.MemberExpression &&
+        callee.object.type === AST_NODE_TYPES.Identifier &&
+        globalHosts.has(callee.object.name) &&
+        !isLocalDeclaration(findVariable(scope, callee.object.name))) {
+        const property = staticPropertyName(callee);
+        return property !== undefined && timerGlobals.has(property) ? property : undefined;
+    }
+    return undefined;
+}

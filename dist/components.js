@@ -6,25 +6,6 @@ import prettierConfig from "./prettier.js";
 export { componentLayers } from "./component-templates.js";
 // PascalCase ASCII letters and digits: a valid name cannot contain a separator or escape its layer.
 const componentName = /^[A-Z][A-Za-z0-9]{0,63}$/;
-async function exists(file) {
-    return stat(file).then(() => true, () => false);
-}
-function assertValid(layer, name) {
-    if (!componentLayers.includes(layer)) {
-        throw new Error(`Unknown layer "${layer}". Use one of: ${componentLayers.join(', ')}.`);
-    }
-    if (!componentName.test(name)) {
-        throw new Error(`Invalid component name "${name}". Use PascalCase letters and digits, such as "PriceTag".`);
-    }
-}
-async function assertUnused(componentsDir, name) {
-    for (const layer of componentLayers) {
-        const folder = path.join(componentsDir, layer, name);
-        if ((await exists(folder)) || (await exists(`${folder}.tsx`))) {
-            throw new Error(`${name} already exists in ${layer}.`);
-        }
-    }
-}
 /**
  * Creates `<componentsDir>/<layer>/<name>/` with the component, CSS Module and typed story.
  * Never overwrites, and never creates a missing components or layer directory.
@@ -55,4 +36,23 @@ export async function generateComponent({ componentsDir, layer, name, }) {
         throw error;
     }
     return files.map(({ file }) => file);
+}
+async function exists(file) {
+    return stat(file).then(() => true, () => false);
+}
+function assertValid(layer, name) {
+    if (!componentLayers.includes(layer)) {
+        throw new Error(`Unknown layer "${layer}". Use one of: ${componentLayers.join(', ')}.`);
+    }
+    if (!componentName.test(name)) {
+        throw new Error(`Invalid component name "${name}". Use PascalCase letters and digits, such as "PriceTag".`);
+    }
+}
+async function assertUnused(componentsDir, name) {
+    for (const layer of componentLayers) {
+        const folder = path.join(componentsDir, layer, name);
+        if ((await exists(folder)) || (await exists(`${folder}.tsx`))) {
+            throw new Error(`${name} already exists in ${layer}.`);
+        }
+    }
 }

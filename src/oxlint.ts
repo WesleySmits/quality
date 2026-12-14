@@ -19,6 +19,52 @@ const parserKeys = new Set(['parser', 'parserOptions', 'sourceType', 'ecmaVersio
 const configKeys = new Set(['name', 'files', 'ignores', 'plugins', 'rules', 'settings', 'languageOptions']);
 const categories = ['correctness', 'nursery', 'pedantic', 'perf', 'restriction', 'style', 'suspicious'] as const;
 
+/**
+ * Translates the ESLint flat config into an Oxlint config: one override per config object, in the same order
+ * and with the same globs, so new files get the rules of their path. `eslintRules` stay with ESLint. ESLint
+ * keeps earlier options on a severity-only entry and Oxlint drops them, so such an entry fails instead.
+ */
+export function defineOxlintConfig(options: ConfigOptions): OxlintConfig {
+  const configs = defineConfig(options);
+  const live = liveRules(configs);
+  const { translate, native, js } = ruleTranslator();
+  const settings: Record<string, unknown> = {};
+  // Oxlint also lints script blocks in these files, which the ESLint config does not.
+  const ignorePatterns = ['**/*.astro', '**/*.svelte', '**/*.vue'];
+  const overrides: OxlintOverride[] = [];
+  for (const [index, config] of configs.entries()) {
+    checkKeys(config);
+    const ignores = patterns(config.ignores, 'ignores');
+    if (ignores && Object.keys(config).every((key) => key === 'ignores' || key === 'name')) {
+      ignorePatterns.push(...ignores);
+      continue;
+    }
+
+    mergeSettings(settings, config);
+    const fileGlobals = globals(config.languageOptions ?? {});
+    overrides.push({
+      files: patterns(config.files, 'files') ?? ['**/*'],
+      ...(ignores && { excludeFiles: ignores }),
+      ...(fileGlobals && { globals: fileGlobals }),
+      rules: translate(live[index] ?? {}),
+    });
+  }
+
+  return {
+    plugins: [...new Set([...native].flatMap((namespace) => nativePlugins[namespace] ?? []))],
+    jsPlugins: [...js].flatMap((namespace) => {
+      const plugin = jsRules[namespace];
+
+      return plugin ? [{ name: plugin.alias ?? namespace, specifier: fileURLToPath(plugin.url) }] : [];
+    }),
+    categories: Object.fromEntries(categories.map((category) => [category, 'off'])),
+    options: { typeAware: true, reportUnusedDisableDirectives: 'error', respectEslintDisableDirectives: false },
+    settings,
+    ignorePatterns,
+    overrides,
+  };
+}
+
 function isOff(entry: Linter.RuleEntry | undefined): boolean {
   return entry === undefined || [0, 'off'].includes(Array.isArray(entry) ? entry[0] : entry);
 }
@@ -158,50 +204,4 @@ function mergeSettings(settings: Record<string, unknown>, config: Linter.Config)
 
     settings[key] = value;
   }
-}
-
-/**
- * Translates the ESLint flat config into an Oxlint config: one override per config object, in the same order
- * and with the same globs, so new files get the rules of their path. `eslintRules` stay with ESLint. ESLint
- * keeps earlier options on a severity-only entry and Oxlint drops them, so such an entry fails instead.
- */
-export function defineOxlintConfig(options: ConfigOptions): OxlintConfig {
-  const configs = defineConfig(options);
-  const live = liveRules(configs);
-  const { translate, native, js } = ruleTranslator();
-  const settings: Record<string, unknown> = {};
-  // Oxlint also lints script blocks in these files, which the ESLint config does not.
-  const ignorePatterns = ['**/*.astro', '**/*.svelte', '**/*.vue'];
-  const overrides: OxlintOverride[] = [];
-  for (const [index, config] of configs.entries()) {
-    checkKeys(config);
-    const ignores = patterns(config.ignores, 'ignores');
-    if (ignores && Object.keys(config).every((key) => key === 'ignores' || key === 'name')) {
-      ignorePatterns.push(...ignores);
-      continue;
-    }
-
-    mergeSettings(settings, config);
-    const fileGlobals = globals(config.languageOptions ?? {});
-    overrides.push({
-      files: patterns(config.files, 'files') ?? ['**/*'],
-      ...(ignores && { excludeFiles: ignores }),
-      ...(fileGlobals && { globals: fileGlobals }),
-      rules: translate(live[index] ?? {}),
-    });
-  }
-
-  return {
-    plugins: [...new Set([...native].flatMap((namespace) => nativePlugins[namespace] ?? []))],
-    jsPlugins: [...js].flatMap((namespace) => {
-      const plugin = jsRules[namespace];
-
-      return plugin ? [{ name: plugin.alias ?? namespace, specifier: fileURLToPath(plugin.url) }] : [];
-    }),
-    categories: Object.fromEntries(categories.map((category) => [category, 'off'])),
-    options: { typeAware: true, reportUnusedDisableDirectives: 'error', respectEslintDisableDirectives: false },
-    settings,
-    ignorePatterns,
-    overrides,
-  };
 }

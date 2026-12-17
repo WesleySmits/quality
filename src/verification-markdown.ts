@@ -74,7 +74,6 @@ export function stripIgnoredMarkdown(markdown: string): string {
       continue;
     }
 
-    // Leaving the blockquote implicitly terminates any unclosed fence inside it.
     fence = null;
 
     if (!inComment) {

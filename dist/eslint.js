@@ -34,7 +34,6 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
         },
         rules: {
             ...sourceRules,
-            // See docs/suppressions.md for the directive forms covered and the audit that catches self-hiding ones.
             ...suppressionRules,
             'perfectionist/sort-imports': [
                 'error',
@@ -46,13 +45,18 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
             ],
             'perfectionist/sort-named-imports': 'error',
         },
+    }, {
+        files: ['**/src/**/*.{js,cjs,mjs,jsx,ts,tsx,mts,cts}'],
+        rules: {
+            'wesley/no-generic-function-names': 'error',
+            'wesley/no-low-value-comments': ['error', { allowOrdinaryComments: false }],
+        },
     }, ...(withReact
         ? eslintConfig({ files: ['**/*.{jsx,tsx}'], ...eslintReact.configs['strict-type-checked'], rules: reactRules }, {
             files: ['**/*.{jsx,tsx}'],
             extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],
         }, {
             files: ['**/*.{jsx,tsx}'],
-            // TanStack Router's Link and the Link atom both render an anchor.
             settings: { 'jsx-a11y': { components: { Link: 'a' } } },
             rules: semanticRules,
         }, {
@@ -73,12 +77,10 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
                 ],
             },
         }, {
-            // Keep presentation components free of ad-hoc timers; dedicated `use*.ts(x)` hooks are exempt.
             files: ['src/components/**/*.{jsx,tsx}'],
             ignores: testFiles,
             rules: { 'wesley/no-component-imperative-timer': 'error' },
         }, {
-            // Side effects go through @wesley/quality/react. See README for the explained escape hatch.
             files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'],
             ignores: testFiles,
             rules: { 'wesley/no-raw-effects': 'error' },
@@ -100,7 +102,6 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
         },
     }, { files: ['src/**/*.{ts,tsx}'], ignores: ['**/*.d.ts', ...testFiles], rules: { 'wesley/class-file': 'error' } }, { files: ['**/*.types.ts'], rules: { 'wesley/type-file': 'error' } }, ...(tanstackRouter
         ? eslintConfig({
-            // Application code can use the router; presentation layers do not depend on it.
             files: ['src/**/*.tsx'],
             ignores: ['src/components/**', ...testFiles],
             rules: { 'wesley/internal-anchor': 'error' },
@@ -113,7 +114,6 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
         },
     }, ...(withReact
         ? eslintConfig({
-            // Rule options do not merge across config objects, so repeat the fixture and class restrictions.
             files: ['src/components/**/*.{ts,tsx}'],
             ignores: testFiles,
             rules: {
@@ -133,9 +133,7 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
         files: ['**/*.{js,cjs,mjs}'],
         extends: [tseslint.configs.disableTypeChecked],
         languageOptions: { globals: globals.node },
-    }, { files: ['scripts/**'], rules: { 'no-console': 'off' } }, { files: testFiles, rules: { 'max-params': ['error', 4] } }, 
-    // See docs/test-policy.md for scope, allowed patterns and limitations.
-    { files: testPolicyFiles, rules: { 'wesley/deterministic-tests': 'error' } }, { files: timeoutPolicyFiles, rules: { 'wesley/no-test-timeout': 'error' } }, {
+    }, { files: ['scripts/**'], rules: { 'no-console': 'off' } }, { files: testFiles, rules: { 'max-params': ['error', 4] } }, { files: testPolicyFiles, rules: { 'wesley/deterministic-tests': 'error' } }, { files: timeoutPolicyFiles, rules: { 'wesley/no-test-timeout': 'error' } }, {
         files: ['**/*.config.{js,mjs,ts}'],
         rules: { 'max-lines-per-function': 'off', 'max-lines': 'off' },
     }, prettier, { rules: layoutRules });
@@ -151,7 +149,7 @@ function readReactVersion(tsconfigRootDir) {
         }
     }
     catch {
-        // Non-React packages can still use @wesley/quality without react installed.
+        return undefined;
     }
     return undefined;
 }

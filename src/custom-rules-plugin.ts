@@ -5,6 +5,7 @@ import { classHandlersLast } from './class-handlers-last.ts';
 import { noComponentImperativeTimer } from './component-nuance-apis.ts';
 import { eventHandlerMethod } from './event-handler-method.ts';
 import { exportsFirst } from './exports-first.ts';
+import { noGenericFunctionNames } from './generic-function-names.ts';
 import { internalAnchor } from './internal-anchor.ts';
 import { noLowValueComments } from './low-value-comments.ts';
 import { noRawEffects } from './raw-effects.ts';
@@ -24,6 +25,7 @@ export default {
     'exports-first': exportsFirst,
     'internal-anchor': internalAnchor,
     'no-component-imperative-timer': noComponentImperativeTimer,
+    'no-generic-function-names': noGenericFunctionNames,
     'no-low-value-comments': noLowValueComments,
     'no-raw-effects': noRawEffects,
     'no-test-timeout': noTestTimeout,

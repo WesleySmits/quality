@@ -1,8 +1,5 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
-// Test runner calls are recognised by the identifier at the root of the callee chain,
-// so `it`, `test.describe.only` and `test.info().setTimeout` all resolve to a runner root.
 const testRoots = new Set(['describe', 'it', 'suite', 'test']);
-// Runtime skips also run on the conventional test context names of node:test, Vitest and Playwright.
 const skipRoots = new Set([...testRoots, 'context', 'ctx', 't', 'testInfo']);
 const hookNames = new Set(['afterAll', 'afterEach', 'beforeAll', 'beforeEach']);
 const timerModules = new Set(['node:timers/promises', 'timers/promises']);
@@ -13,6 +10,7 @@ export const testPolicyFiles = ['**/*.test.{js,mjs,ts,tsx}', '**/*.test-utils.{j
  * node:test has none, so a per-test `timeout` there adds a bound and stays allowed.
  */
 export const timeoutPolicyFiles = ['src/**/*.test.{ts,tsx}', 'src/**/*.test-utils.{ts,tsx}', 'tests/**'];
+/** Resolves chained calls such as test.info().setTimeout to their runner or context root. */
 function rootName(node) {
     let current = node;
     while (current.type === AST_NODE_TYPES.MemberExpression || current.type === AST_NODE_TYPES.CallExpression) {
@@ -88,7 +86,6 @@ export const deterministicTests = {
                     report(sleep, 'sleep');
                 }
             },
-            // Awaiting the promise directly means real time must pass; fake timers would deadlock here.
             'AwaitExpression > NewExpression[callee.name="Promise"] CallExpression[callee.name="setTimeout"][arguments.1.value>0]': (node) => {
                 report(node, 'sleep');
             },

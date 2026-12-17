@@ -30,7 +30,6 @@ export async function auditSuppressions(cwd: string, patterns: readonly string[]
   });
   const results = await eslint.lintFiles([...patterns]);
 
-  // noInlineConfig adds a rule-less warning for every directive it ignores. Parse errors are also rule-less, but fatal.
   return results
     .map((result) => {
       const messages = result.messages.filter(({ ruleId, fatal }) => ruleId !== null || fatal === true);

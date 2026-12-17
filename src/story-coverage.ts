@@ -4,21 +4,20 @@ import ts from 'typescript';
 
 import { componentLayers } from './component-templates.ts';
 
-// `Button.tsx` is a component source; stories, tests, hooks, `index.tsx` and `.ts` helpers are not.
-const componentFile = /^[A-Z][A-Za-z0-9]*\.tsx$/;
+const pascalCaseComponentFile = /^[A-Z][A-Za-z0-9]*\.tsx$/;
 
 /**
  * Check-only story coverage for the Atomic Design layers under `componentsDir`.
  * A primary component is covered when a `.stories.tsx` file in its directory imports it,
  * so composite stories such as one file for several flat pages remain valid.
+ * The components directory must exist. Individual layers are optional.
  */
 export async function findStoryCoverageProblems(componentsDir: string): Promise<string[]> {
-  // Fails for a missing components directory so a wrong path cannot pass silently.
   await readdir(componentsDir);
   const problems = [];
   for (const layer of componentLayers) {
     const layerDir = path.join(componentsDir, layer);
-    const entries = await readdir(layerDir, { recursive: true, withFileTypes: true }).catch(missingAsUndefined);
+    const entries = await readdir(layerDir, { recursive: true, withFileTypes: true }).catch(missingLayerAsUndefined);
     if (!entries) {
       continue;
     }
@@ -35,8 +34,7 @@ export async function findStoryCoverageProblems(componentsDir: string): Promise<
   return problems.sort();
 }
 
-// A project may omit layers it does not use yet; other read failures still fail the check.
-function missingAsUndefined(error: unknown): undefined {
+function missingLayerAsUndefined(error: unknown): undefined {
   if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
     return undefined;
   }
@@ -61,11 +59,9 @@ async function directoryProblems(layerDir: string, directory: string): Promise<s
   const absolute = path.join(layerDir, directory);
   const entries = await readdir(absolute, { withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile()).map(({ name }) => name);
-  const components = files.filter((file) => componentFile.test(file));
+  const components = files.filter((file) => pascalCaseComponentFile.test(file));
   const imported = await storyImports(absolute, files);
   const folderName = path.basename(directory);
-  // In a layer root every component is primary; in a component folder only `<Folder>.tsx` is.
-  // Other folder files are parts (such as FormFieldError) covered by the primary's story.
   const primary = directory ? components.filter((file) => file === `${folderName}.tsx`) : components;
   const problems = primary
     .filter((file) => !imported.has(`./${file}`) && !imported.has(`./${path.basename(file, '.tsx')}`))

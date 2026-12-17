@@ -1,10 +1,9 @@
-// The only module allowed to call raw useEffect: each primitive owns its setup, cleanup and latest callback.
 import { useEffect, useEffectEvent, useState } from 'react';
 
 /** `'window'` and `'document'` resolve inside the effect, so server rendering never touches the globals. */
 export type ListenerTarget = 'window' | 'document' | EventTarget;
 
-// Not distributive: a union of targets falls back to plain events.
+/** Unions of target kinds fall back to plain Event. */
 type EventMapOf<Target> = [Target] extends ['window' | Window]
   ? WindowEventMap
   : [Target] extends ['document' | Document]
@@ -87,7 +86,6 @@ export function useObjectUrl(blob: Blob | null): string | null {
   const [entry, setEntry] = useState<{ blob: Blob; url: string } | null>(null);
   useEffect(() => {
     if (blob === null) {
-      // Forget the revoked URL so a later return to the same blob cannot render it.
       setEntry(null);
 
       return undefined;

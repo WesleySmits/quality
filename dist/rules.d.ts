@@ -148,6 +148,7 @@ export declare const productionImportPatterns: {
     group: string[];
     message: string;
 }[];
+/** Check import paths as written. Fallow checks resolved dependencies between application zones. */
 export declare const uiImportPatterns: {
     regex: string;
     message: string;

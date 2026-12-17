@@ -1,5 +1,6 @@
 /** `'window'` and `'document'` resolve inside the effect, so server rendering never touches the globals. */
 export type ListenerTarget = 'window' | 'document' | EventTarget;
+/** Unions of target kinds fall back to plain Event. */
 type EventMapOf<Target> = [Target] extends ['window' | Window] ? WindowEventMap : [Target] extends ['document' | Document] ? DocumentEventMap : [Target] extends [HTMLElement] ? HTMLElementEventMap : [Target] extends [SVGElement] ? SVGElementEventMap : [Target] extends [MediaQueryList] ? MediaQueryListEventMap : never;
 /** Known event names for typed targets; any name for a plain EventTarget. */
 export type EventName<Target extends ListenerTarget> = [EventMapOf<Target>] extends [never] ? string : keyof EventMapOf<Target> & string;

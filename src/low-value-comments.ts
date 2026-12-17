@@ -1,9 +1,19 @@
-import type { AST, SourceCode } from 'eslint';
+import type { SourceCode } from 'eslint';
 
+import {
+  type CommentGroup,
+  commentGroups,
+  isDocumentation,
+  isStandalone,
+  type SourceComment,
+} from './comment-syntax.ts';
 import type { TypedRule } from './rule.types.ts';
 
-type Comment = ReturnType<SourceCode['getAllComments']>[number] & { loc: AST.SourceLocation };
-type Group = [Comment, ...Comment[]];
+interface CommentPolicy {
+  isTypeScript: boolean;
+  allowOrdinaryComments: boolean;
+}
+
 type Problem =
   | 'bareIssue'
   | 'commentedCode'
@@ -11,13 +21,12 @@ type Problem =
   | 'emptyTag'
   | 'jsdocType'
   | 'longComment'
+  | 'ordinaryComment'
   | 'restatement'
   | 'testStep'
   | 'untrackedTask';
 
 const typeScriptFile = /\.(?:[cm]?ts|tsx)$/u;
-const directive =
-  /^(?:(?:oxlint|eslint)-(?:disable|enable)\b|(?:eslint|global|globals|exported)\s|@ts-(?:expect-error|ignore|check|nocheck)\b|prettier-ignore\b|biome-ignore\b|(?:c8|istanbul) ignore\b|#(?:end)?region\b|\/?\s*<reference\s)/u;
 const divider = /^(?:([-*=#~_/+])\1{2,}(?:\s.*)?|.*\s([-*=#~_/+])\2{2,})$/u;
 const testStep = /^(?:arrange|act|assert|given|when|then)\s*[:.]?$/iu;
 const taskMarker = /^(?:TODO|FIXME|XXX|HACK)\b|\b(?:TODO|FIXME|XXX|HACK)(?:\([^)]*\))?\s*:/u;
@@ -25,7 +34,6 @@ const testMarker = /^(?:regression|quarantine):/iu;
 const issueLink = /(?:^|[^\w&#-]|[\w.-]+\/[\w.-]+)#[1-9]\d*\b(?!-)/u;
 const linkContinuation =
   /^(?:(?:see|follow|tracked (?:by|in))\s+)?(?:(?:[\w.-]+\/[\w.-]+)?#[1-9]\d*\b(?!-)|https?:\/\/[^\s<>`]+)/iu;
-// Six or more digits read as a hex colour such as #767676, not an issue number.
 const bareIssue = /(?<![\w/&#-])#[1-9]\d{0,4}\b(?!-)/u;
 const url = /https?:\/\/[^\s<>`]+/giu;
 const codeSpan = /`[^`]*`/gu;
@@ -37,50 +45,13 @@ const codeLine =
 const declaration =
   /^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:const|let|var|function\*?|class|interface|type|enum)\s+([\w$]+)/u;
 const filler = /\b(?:a|an|the|of|for|to|in|on|is|are|this|it)\b/gu;
-const maxLines = 4;
 
-function contentLines(comment: Comment): string[] {
+function contentLines(comment: SourceComment): string[] {
   return comment.value.split('\n').map((line) => {
     const content = line.trim();
 
     return comment.type === 'Block' ? content.replace(/^\*(?:\s+|$)/u, '').trim() : content;
   });
-}
-
-function isStandalone(comment: Comment, sourceLines: readonly string[]): boolean {
-  const { line, column } = comment.loc.start;
-
-  return !sourceLines[line - 1]?.slice(0, column).trim();
-}
-
-function continuesGroup(comment: Comment, previous: Comment | undefined, sourceLines: readonly string[]): boolean {
-  return (
-    comment.type === 'Line' &&
-    previous?.type === 'Line' &&
-    previous.loc.end.line + 1 === comment.loc.start.line &&
-    previous.loc.start.column === comment.loc.start.column &&
-    isStandalone(previous, sourceLines) &&
-    isStandalone(comment, sourceLines)
-  );
-}
-
-/** Consecutive standalone line comments at one indentation read as one comment. */
-function commentGroups(comments: readonly Comment[], sourceLines: readonly string[]): Group[] {
-  const groups: Group[] = [];
-  for (const comment of comments) {
-    if (directive.test(comment.value.trimStart())) {
-      continue;
-    }
-
-    const group = groups.at(-1);
-    if (group && continuesGroup(comment, group.at(-1), sourceLines)) {
-      group.push(comment);
-    } else {
-      groups.push([comment]);
-    }
-  }
-
-  return groups;
 }
 
 function hasTaskLink(line: string): boolean {
@@ -124,7 +95,11 @@ function nameWords(text: string): string {
   );
 }
 
-function restatesDeclaration(comment: Comment, lines: readonly string[], sourceLines: readonly string[]): boolean {
+function restatesDeclaration(
+  comment: SourceComment,
+  lines: readonly string[],
+  sourceLines: readonly string[],
+): boolean {
   if (!isStandalone(comment, sourceLines) || lines.some((line) => line.startsWith('@'))) {
     return false;
   }
@@ -157,7 +132,11 @@ function contentProblem(rawLines: readonly string[], isJsdoc: boolean, isTypeScr
   return lines.some((line) => codeLine.test(line)) ? 'commentedCode' : undefined;
 }
 
-function groupProblem(group: Group, sourceLines: readonly string[], isTypeScript: boolean): Problem | undefined {
+function exceedsCommentLimit(lines: readonly string[], isJsdoc: boolean, isTypeScript: boolean): boolean {
+  return lines.length > 4 && (!isJsdoc || isTypeScript);
+}
+
+function groupProblem(group: CommentGroup, source: SourceCode, policy: CommentPolicy): Problem | undefined {
   const [first] = group;
   const rawLines = group.flatMap(contentLines);
   const lines = rawLines.filter(Boolean);
@@ -166,24 +145,24 @@ function groupProblem(group: Group, sourceLines: readonly string[], isTypeScript
   }
 
   const isJsdoc = first.type === 'Block' && first.value.startsWith('*');
-  const problem = contentProblem(rawLines, isJsdoc, isTypeScript);
+  const problem = contentProblem(rawLines, isJsdoc, policy.isTypeScript);
   if (problem) {
     return problem;
   }
 
-  // JavaScript has no other place for parameter types, so its JSDoc may run longer.
-  if (lines.length > maxLines && (!isJsdoc || isTypeScript)) {
+  if (exceedsCommentLimit(lines, isJsdoc, policy.isTypeScript)) {
     return 'longComment';
   }
 
-  return restatesDeclaration(group.at(-1) ?? first, lines, sourceLines) ? 'restatement' : undefined;
+  if (restatesDeclaration(group.at(-1) ?? first, lines, source.lines)) {
+    return 'restatement';
+  }
+
+  return policy.allowOrdinaryComments || isDocumentation(first, source) ? undefined : 'ordinaryComment';
 }
 
-/**
- * Comments may only carry what the code cannot: contracts, decisions and non-obvious usage. The patterns
- * screen out the shapes that never do, such as dividers, commented-out code and names spelled out in prose.
- */
-export const noLowValueComments: TypedRule<Problem> = {
+/** Source presets require intent in code and reserve JSDoc for contracts and usage. */
+export const noLowValueComments: TypedRule<Problem, [{ allowOrdinaryComments?: boolean }?]> = {
   meta: {
     type: 'suggestion',
     docs: { description: 'Keep comments to contracts, decisions and non-obvious usage the code cannot express' },
@@ -195,24 +174,26 @@ export const noLowValueComments: TypedRule<Problem> = {
       jsdocType: 'Delete the JSDoc type. TypeScript already declares it.',
       emptyTag: 'Describe the contract this JSDoc tag documents, or delete the tag.',
       commentedCode: 'Delete the commented-out code. Git keeps the history.',
-      restatement:
-        'Delete the comment: it repeats the name. If the name is not enough, rename or extract until the code explains itself.',
-      longComment:
-        'Cut this to four lines that state the contract, decision or non-obvious usage. Move the rest into names, tests or docs.',
+      restatement: 'This comment repeats the name. Delete it and make the name more specific if needed.',
+      longComment: 'Move implementation detail into names or tests. Keep contract documentation to four content lines.',
+      ordinaryComment:
+        'Express this explanation in names and business logic. Keep JSDoc only when a contract or function description needs it.',
     },
-    schema: [],
+    schema: [
+      { type: 'object', properties: { allowOrdinaryComments: { type: 'boolean' } }, additionalProperties: false },
+    ],
   },
   create(context) {
     const { sourceCode } = context;
-    const isTypeScript = typeScriptFile.test(context.filename);
-    const comments = sourceCode
-      .getAllComments()
-      .filter((comment): comment is Comment => comment.loc !== null && comment.loc !== undefined);
+    const policy = {
+      isTypeScript: typeScriptFile.test(context.filename),
+      allowOrdinaryComments: context.options[0]?.allowOrdinaryComments ?? true,
+    };
 
     return {
       Program() {
-        for (const group of commentGroups(comments, sourceCode.lines)) {
-          const messageId = groupProblem(group, sourceCode.lines, isTypeScript);
+        for (const group of commentGroups(sourceCode)) {
+          const messageId = groupProblem(group, sourceCode, policy);
           if (messageId) {
             context.report({ loc: group[0].loc, messageId });
           }

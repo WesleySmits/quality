@@ -1,6 +1,3 @@
-// How the hybrid lint splits the rules that `defineConfig` in eslint.ts enables. Every enabled rule must
-// appear here once; `defineOxlintConfig` rejects any other rule rather than dropping or guessing it.
-
 /** Rules that need typed parser services, which Oxlint JS plugins lack. The original ESLint runs them. */
 export const eslintRules = ['@eslint-react/no-leaked-conditional-rendering', '@eslint-react/no-unused-props'] as const;
 
@@ -239,19 +236,16 @@ export const nativeRules: Partial<Record<string, readonly string[]>> = {
 };
 
 /**
- * Original JS rules that Oxlint loads as JS plugins from `url`, resolved from this package. Namespaces
- * Oxlint implements natively need an alias, and directives name these rules by alias, such as
- * `core-js/no-restricted-syntax`.
+ * Load the original JS rules to preserve errorClassNames, includeRoles, TypeScript underscore
+ * bindings and lookahead in suppression reasons. Use aliases such as `core-js/no-restricted-syntax`
+ * in directives when Oxlint owns the original namespace. URLs resolve from this package.
  */
 export const jsRules: Partial<Record<string, { url: string; alias?: string; rules: 'all' | readonly string[] }>> = {
-  // ESLint's published core rules. Native preserve-caught-error lacks `errorClassNames`.
   eslint: {
     url: import.meta.resolve('oxlint-plugin-eslint'),
     alias: 'core-js',
     rules: ['no-dupe-args', 'no-octal', 'no-restricted-syntax', 'preserve-caught-error'],
   },
-  // The native extension rules default differently, such as underscore names in no-unused-vars, and the
-  // ban-ts-comment reason pattern uses lookahead, which the native regex engine rejects.
   '@typescript-eslint': {
     url: import.meta.resolve('@typescript-eslint/eslint-plugin'),
     alias: '@typescript-eslint-js',
@@ -266,7 +260,6 @@ export const jsRules: Partial<Record<string, { url: string; alias?: string; rule
       'no-useless-constructor',
     ],
   },
-  // Native control-has-associated-label lacks `includeRoles`.
   'jsx-a11y': {
     url: import.meta.resolve('eslint-plugin-jsx-a11y'),
     alias: 'jsx-a11y-js',

@@ -12,7 +12,10 @@ declare const _default: {
         'exports-first': import("./rule.types.ts").TypedRule<"exportsFirst" | "defaultExportFirst">;
         'internal-anchor': import("./rule.types.ts").TypedRule<"route">;
         'no-component-imperative-timer': import("./rule.types.ts").TypedRule<"timer">;
-        'no-low-value-comments': import("./rule.types.ts").TypedRule<"bareIssue" | "commentedCode" | "divider" | "emptyTag" | "jsdocType" | "longComment" | "restatement" | "testStep" | "untrackedTask">;
+        'no-generic-function-names': import("./rule.types.ts").TypedRule<"genericName">;
+        'no-low-value-comments': import("./rule.types.ts").TypedRule<"bareIssue" | "commentedCode" | "divider" | "emptyTag" | "jsdocType" | "longComment" | "ordinaryComment" | "restatement" | "testStep" | "untrackedTask", [{
+            allowOrdinaryComments?: boolean;
+        }?]>;
         'no-raw-effects': import("./rule.types.ts").TypedRule<"rawEffect">;
         'no-test-timeout': import("./rule.types.ts").TypedRule<"timeout">;
         'type-file': import("./rule.types.ts").TypedRule<"runtime">;

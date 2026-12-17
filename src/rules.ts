@@ -81,9 +81,7 @@ export const layoutRules = {
   ],
 } satisfies Linter.RulesRecord;
 
-// Ranks run top to bottom; members inside one array share a rank and keep
-// their written order, so fields are never sorted alphabetically and each
-// getter can sit beside its setter. Abstract members rank by visibility.
+/** Shared ranks preserve declaration order within each group, including getter/setter pairs and fields. */
 const classMemberOrder = [
   ['static-field', 'static-accessor'],
   'static-initialization',
@@ -124,9 +122,7 @@ export const productionImportPatterns = [
   },
 ];
 
-// Reusable UI receives data through props. Fallow's zones block resolved application and feature
-// imports; these checks cover specifiers it cannot classify: `.server` modules and server or
-// persistence path segments in any zone or package. Specifiers are matched as written.
+/** Check import paths as written. Fallow checks resolved dependencies between application zones. */
 export const uiImportPatterns = [
   {
     regex: String.raw`(?:^|/)server(?:/|$)|\.server(?:\.[cm]?[jt]sx?)?$`,
@@ -138,7 +134,6 @@ export const uiImportPatterns = [
   },
 ];
 
-// Literal specifiers that no-restricted-imports does not inspect. esquery regexes cannot contain `/`.
 const specifierSelectors = [
   (pattern: string) => `ImportExpression > Literal.source[value=${pattern}]`,
   (pattern: string) =>
@@ -154,12 +149,9 @@ export const uiImportSyntax = uiImportPatterns.flatMap(({ regex, message }) =>
   })),
 );
 
-// Semantic controls beyond jsx-a11y recommended. `@eslint-react/dom-no-missing-button-type`
-// (strict preset) already requires an explicit button type without rejecting dynamic values.
 export const semanticRules = {
   'jsx-a11y/anchor-ambiguous-text': 'error',
   'jsx-a11y/anchor-is-valid': ['error', { specialLink: ['to'] }],
-  // Options match the jsx-a11y recommended preset, which ships this rule switched off.
   'jsx-a11y/control-has-associated-label': [
     'error',
     {

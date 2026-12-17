@@ -58,13 +58,54 @@ Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the mat
 - `@wesley/quality/verification-coverage` & bin `wesley-verification-coverage` — PR verification-coverage declaration & Feature Map validator
 - `@wesley/quality/fallow` / `fallow-tooling` / `fallow-oxlint` — Fallow preset & plugins
 
+## Readable business logic
+
+A contributor should be able to follow a decision from the public entry point to the rule and the test that protects it. These questions guide code review in projects that use the preset.
+
+- **Can someone who knows the business follow the code?** Use domain verbs for functions and methods. Make units explicit when a mix-up would change the result. Keep the main steps in decision order and use early returns to show which condition wins.
+- **Does the abstraction solve a current problem?** Start with a function. When two carriers price the same shipment differently, pass their pricing functions into the same workflow. That is the Strategy pattern. Add a registry or base class only when it solves a problem you can show.
+- **Can one rule change in one place?** Keep related modules together in one package until independent consumers or releases justify a split. Keep adapters small. A CLI, an MCP tool and a web form should all call the same operation.
+- **Will a change break the right test?** Put the expected outcome in the test name and assert the result at the boundary. Prefer a decision table over a second implementation of the formula.
+
+```ts
+interface ShippingLimits {
+  maxGrossGrams: number;
+  surchargeAboveGrams: number;
+}
+
+type ShipmentDecision = 'rejected' | 'surcharge' | 'standard';
+
+export function classifyShipment(grossGrams: number, limits: ShippingLimits): ShipmentDecision {
+  if (grossGrams > limits.maxGrossGrams) {
+    return 'rejected';
+  }
+
+  if (grossGrams > limits.surchargeAboveGrams) {
+    return 'surcharge';
+  }
+
+  return 'standard';
+}
+```
+
+Test this example with a 20,000 g surcharge threshold and a 25,000 g maximum. Expect `standard` at 20,000 g, `surcharge` at 20,001 g and 25,000 g, and `rejected` at 25,001 g. Changing `>` to `>=` must break a test.
+
+### Applying the rules
+
+Both the plain TypeScript and combined presets enable the naming and comment rules below for JavaScript and TypeScript under `src/`, including nested paths such as `apps/shop/src/` and `packages/billing/src/`. The v0.4.0 tag predates these checks. Projects pinned to an earlier revision keep their current behaviour until they upgrade.
+
+For agent-assisted reviews, point the consuming project's `AGENTS.md` to the “Readable business logic” section of `node_modules/@wesley/quality/README.md`. This keeps the review criteria in sync with the installed preset.
+
+When upgrading, run the project's lint command and review each finding in context. Delete redundant narration, give unclear steps a name and capture important behaviour in a focused test. Use short JSDoc on a declaration when callers need to understand a contract, side effect or failure mode. Keep it current when the contract changes. Converting every comment to JSDoc preserves the same risk of drift.
+
 ## Custom `wesley/*` rules
 
 - `wesley/class-file`, `wesley/type-file`, `wesley/internal-anchor`, `wesley/explained-suppression`, `wesley/deterministic-tests`, `wesley/no-test-timeout`
 - `wesley/event-handler-method` — requires event listener registrations (`addEventListener`, `on`, `once`, `addListener`, `prependListener`, `prependOnceListener`) and removals (`removeEventListener`, `off`, `removeListener`) to pass a `handle*` / `#handle*` handler reference (or, on registrations, `.bind(...)` on a handler or a single-call arrow wrapper with simple forwarding arguments such as `(event) => { this.#handleKeyDown(event); }` to satisfy `@typescript-eslint/unbound-method`). Inline business logic, fresh inline/bound functions on removals, and non-`handle*` references are rejected; `node:events` `on`/`once` helpers, DOM `EventListenerObject` (`this` / `{ handleEvent }`), and test files are exempt. Promise `resolve`/`reject` listeners or unrelated `.on(name, fn)` DSLs should either delegate through a `handle*` helper or use a reasoned suppression.
 - `wesley/class-handlers-last` — requires `#handle*` and private `handle*` event-handler instance methods (including arrow/function class fields) to sit at the bottom of a class's private-method block, after non-handler private instance methods, aligning cleanly with `@typescript-eslint/member-ordering`.
 - `wesley/exports-first` — in function modules (files without a class), requires exported top-level functions and exported function variables to appear before module-private helper functions.
-- `wesley/no-low-value-comments` — comments may only state contracts, decisions and non-obvious usage. Rejects section dividers, test-step labels, TODO/FIXME/HACK without a linked issue, bare issue numbers, JSDoc types in TypeScript, empty JSDoc tags, commented-out code, comments that repeat the next declaration's name, and comments longer than four lines. Directives and license headers are exempt.
+- `wesley/no-generic-function-names` flags the exact names `process`, `execute`, `handleData`, `runAlgorithm` and `resolve` on functions and methods in source. Prefer `processRefund` or `resolveCustomer` when that describes the action. The rule skips calls, callback parameters and members that appear to implement external contracts, such as overrides and explicitly typed objects. It uses syntax, so reviewers still check that the name fits.
+- `wesley/no-low-value-comments` rejects ordinary line and block comments in source (`allowOrdinaryComments: false`). License notices and recognised tool directives such as `@vitest-environment` remain valid. Suppressions still need a reason. Across all linted files it checks for dividers, test-step labels, untracked tasks, bare issue numbers, commented-out code, redundant descriptions, empty JSDoc tags and repeated types in TypeScript. Keep comments to four content lines. JavaScript JSDoc can be longer to carry types.
 - `wesley/no-raw-effects` — disallows raw `useEffect` and `useLayoutEffect` (named, renamed, `React.*` or destructured from React) in every source file, hooks included. Tests and stories are exempt. See [Effects](#effects).
 - `wesley/no-component-imperative-timer` — disallows imperative `setTimeout`/`setInterval`/`requestAnimationFrame`/`requestIdleCallback` in `src/components/**/*.{jsx,tsx}` (dedicated `use*.ts(x)` hooks and tests/stories are exempt)
 

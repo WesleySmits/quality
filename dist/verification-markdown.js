@@ -55,7 +55,6 @@ export function stripIgnoredMarkdown(markdown) {
             }
             continue;
         }
-        // Leaving the blockquote implicitly terminates any unclosed fence inside it.
         fence = null;
         if (!inComment) {
             const opening = matchOpeningFence(rest);

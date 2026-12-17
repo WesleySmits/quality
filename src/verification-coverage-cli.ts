@@ -135,7 +135,6 @@ function createGitCommitReader(root: string, commitSha: string, prefix: string):
     const meta = entry.slice(0, tabIndex).split(' ');
     const mode = meta[0];
     const filePath = entry.slice(tabIndex + 1);
-    // Only regular blob entries (100644/100755); exclude symlinks (120000) and subtrees.
     if ((mode === '100644' || mode === '100755') && filePath.startsWith(prefix)) {
       const name = filePath.slice(prefix.length);
       if (!name.includes('/') && name.endsWith('.md')) {

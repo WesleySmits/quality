@@ -1,5 +1,3 @@
-// Neutral starting files. They must pass the repository's ESLint, Stylelint and Prettier checks unchanged;
-// integration/component-generation.test.ts checks them in place. Copy arrives through `children`, so presentation holds no literals.
 const layers = {
     atoms: { title: 'Atoms', cssLayer: 'components', fullscreen: false },
     molecules: { title: 'Molecules', cssLayer: 'components', fullscreen: false },
@@ -8,6 +6,7 @@ const layers = {
     pages: { title: 'Pages', cssLayer: 'app', fullscreen: true },
 };
 export const componentLayers = Object.keys(layers);
+/** Generates component, CSS and Storybook files. Pass visible content through children. */
 export function componentTemplates(name, layer) {
     const settings = layers[layer];
     if (!settings) {

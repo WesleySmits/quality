@@ -6,9 +6,9 @@ export declare const eslintRules: readonly ["@eslint-react/no-leaked-conditional
  */
 export declare const nativeRules: Partial<Record<string, readonly string[]>>;
 /**
- * Original JS rules that Oxlint loads as JS plugins from `url`, resolved from this package. Namespaces
- * Oxlint implements natively need an alias, and directives name these rules by alias, such as
- * `core-js/no-restricted-syntax`.
+ * Load the original JS rules to preserve errorClassNames, includeRoles, TypeScript underscore
+ * bindings and lookahead in suppression reasons. Use aliases such as `core-js/no-restricted-syntax`
+ * in directives when Oxlint owns the original namespace. URLs resolve from this package.
  */
 export declare const jsRules: Partial<Record<string, {
     url: string;

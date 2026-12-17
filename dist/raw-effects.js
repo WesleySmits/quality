@@ -43,7 +43,6 @@ function destructuredEffect(def, variable, sourceCode) {
         if (prop.type !== 'Property') {
             return undefined;
         }
-        // `{ useEffect = fallback }` binds through an AssignmentPattern.
         const target = prop.value.type === 'AssignmentPattern' ? prop.value.left : prop.value;
         return target.type === 'Identifier' && target.name === variable.name ? staticEstreeKey(prop) : undefined;
     })

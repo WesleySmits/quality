@@ -7,15 +7,13 @@ import { defineConfig } from './eslint.ts';
 import type { ConfigOptions } from './eslint.ts';
 import { eslintRules, jsRules, nativeRules } from './hybrid-rules.ts';
 
-// Oxlint plugins that hold the native rules of each ESLint namespace; core rules need none.
 const nativePlugins: Partial<Record<string, 'typescript' | 'react' | 'jsx-a11y'>> = {
   '@typescript-eslint': 'typescript',
   'jsx-a11y': 'jsx-a11y',
   react: 'react',
   'react-hooks': 'react',
 };
-// Oxlint parses by file extension and reads types through tsgolint, so parser settings do not carry over.
-const parserKeys = new Set(['parser', 'parserOptions', 'sourceType', 'ecmaVersion']);
+const eslintOnlyParserKeys = new Set(['parser', 'parserOptions', 'sourceType', 'ecmaVersion']);
 const configKeys = new Set(['name', 'files', 'ignores', 'plugins', 'rules', 'settings', 'languageOptions']);
 const categories = ['correctness', 'nursery', 'pedantic', 'perf', 'restriction', 'style', 'suspicious'] as const;
 
@@ -29,7 +27,6 @@ export function defineOxlintConfig(options: ConfigOptions): OxlintConfig {
   const live = liveRules(configs);
   const { translate, native, js } = ruleTranslator();
   const settings: Record<string, unknown> = {};
-  // Oxlint also lints script blocks in these files, which the ESLint config does not.
   const ignorePatterns = ['**/*.astro', '**/*.svelte', '**/*.vue'];
   const overrides: OxlintOverride[] = [];
   for (const [index, config] of configs.entries()) {
@@ -99,7 +96,7 @@ function patterns(value: unknown, key: string): string[] | undefined {
 
 function checkKeys(config: Linter.Config): void {
   const unsupported =
-    Object.keys(config.languageOptions ?? {}).find((name) => name !== 'globals' && !parserKeys.has(name)) ??
+    Object.keys(config.languageOptions ?? {}).find((name) => name !== 'globals' && !eslintOnlyParserKeys.has(name)) ??
     Object.keys(config).find((key) =>
       key === 'linterOptions'
         ? !isDeepStrictEqual(config.linterOptions, { reportUnusedDisableDirectives: 'error' })
@@ -167,7 +164,6 @@ function ruleTranslator(): {
   const enabled = new Set<string>();
   const native = new Set<string>();
   const js = new Set<string>();
-  // ESLint keeps this rule, and an `off` for a rule nothing enabled yet changes nothing.
   const skip = (rule: string, entry: Linter.RuleEntry): boolean =>
     eslintRules.some((name) => name === rule) || (isOff(entry) && !enabled.has(rule));
   const translate = (rules: Partial<Linter.RulesRecord>): DummyRuleMap =>

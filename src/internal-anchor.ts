@@ -2,13 +2,8 @@ import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
 
 import type { TypedRule } from './rule.types.ts';
-/**
- * The JSX and expression node fields this rule reads.
- */
 
-// A root-relative (not protocol-relative) or ./ ../ path whose last segment has
-// no file extension, so `/files/report.pdf` remains a plain anchor.
-const internalRoute = /^(?:\/(?!\/)|\.\.?\/)(?:[^?#]*\/)?[^/?#.]*(?:[?#].*)?$/;
+const extensionlessRelativeRoute = /^(?:\/(?!\/)|\.\.?\/)(?:[^?#]*\/)?[^/?#.]*(?:[?#].*)?$/;
 
 function templateHref(value: TSESTree.TemplateLiteral): string | undefined {
   return value.expressions.length === 0 ? (value.quasis[0]?.value.cooked ?? undefined) : undefined;
@@ -61,7 +56,7 @@ export const internalAnchor: TypedRule<'route'> = {
         }
 
         const href = staticHref(attributes.find(({ name }) => name.name === 'href')?.value);
-        if (href !== undefined && internalRoute.test(href)) {
+        if (href !== undefined && extensionlessRelativeRoute.test(href)) {
           context.report({ node, messageId: 'route', data: { href } });
         }
       },

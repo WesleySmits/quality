@@ -7,8 +7,7 @@ import prettierConfig from './prettier.ts';
 
 export { componentLayers } from './component-templates.ts';
 
-// PascalCase ASCII letters and digits: a valid name cannot contain a separator or escape its layer.
-const componentName = /^[A-Z][A-Za-z0-9]{0,63}$/;
+const safePascalCaseComponentName = /^[A-Z][A-Za-z0-9]{0,63}$/;
 
 /**
  * Creates `<componentsDir>/<layer>/<name>/` with the component, CSS Module and typed story.
@@ -44,7 +43,6 @@ export async function generateComponent({
       await writeFile(file, formatted, { flag: 'wx' });
     }
   } catch (error) {
-    // This call created the folder, so removing it cannot discard existing work.
     await rm(folder, { recursive: true, force: true });
 
     throw error;
@@ -65,7 +63,7 @@ function assertValid(layer: string, name: string): void {
     throw new Error(`Unknown layer "${layer}". Use one of: ${componentLayers.join(', ')}.`);
   }
 
-  if (!componentName.test(name)) {
+  if (!safePascalCaseComponentName.test(name)) {
     throw new Error(`Invalid component name "${name}". Use PascalCase letters and digits, such as "PriceTag".`);
   }
 }

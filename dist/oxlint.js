@@ -2,15 +2,13 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { defineConfig } from "./eslint.js";
 import { eslintRules, jsRules, nativeRules } from "./hybrid-rules.js";
-// Oxlint plugins that hold the native rules of each ESLint namespace; core rules need none.
 const nativePlugins = {
     '@typescript-eslint': 'typescript',
     'jsx-a11y': 'jsx-a11y',
     react: 'react',
     'react-hooks': 'react',
 };
-// Oxlint parses by file extension and reads types through tsgolint, so parser settings do not carry over.
-const parserKeys = new Set(['parser', 'parserOptions', 'sourceType', 'ecmaVersion']);
+const eslintOnlyParserKeys = new Set(['parser', 'parserOptions', 'sourceType', 'ecmaVersion']);
 const configKeys = new Set(['name', 'files', 'ignores', 'plugins', 'rules', 'settings', 'languageOptions']);
 const categories = ['correctness', 'nursery', 'pedantic', 'perf', 'restriction', 'style', 'suspicious'];
 /**
@@ -23,7 +21,6 @@ export function defineOxlintConfig(options) {
     const live = liveRules(configs);
     const { translate, native, js } = ruleTranslator();
     const settings = {};
-    // Oxlint also lints script blocks in these files, which the ESLint config does not.
     const ignorePatterns = ['**/*.astro', '**/*.svelte', '**/*.vue'];
     const overrides = [];
     for (const [index, config] of configs.entries()) {
@@ -81,7 +78,7 @@ function patterns(value, key) {
     throw new Error(`Oxlint overrides take plain glob lists; ${key} has nested, negated or function patterns.`);
 }
 function checkKeys(config) {
-    const unsupported = Object.keys(config.languageOptions ?? {}).find((name) => name !== 'globals' && !parserKeys.has(name)) ??
+    const unsupported = Object.keys(config.languageOptions ?? {}).find((name) => name !== 'globals' && !eslintOnlyParserKeys.has(name)) ??
         Object.keys(config).find((key) => key === 'linterOptions'
             ? !isDeepStrictEqual(config.linterOptions, { reportUnusedDisableDirectives: 'error' })
             : !configKeys.has(key));
@@ -128,7 +125,6 @@ function ruleTranslator() {
     const enabled = new Set();
     const native = new Set();
     const js = new Set();
-    // ESLint keeps this rule, and an `off` for a rule nothing enabled yet changes nothing.
     const skip = (rule, entry) => eslintRules.some((name) => name === rule) || (isOff(entry) && !enabled.has(rule));
     const translate = (rules) => Object.fromEntries(Object.entries(rules).flatMap(([rule, entry]) => {
         if (!entry || skip(rule, entry)) {

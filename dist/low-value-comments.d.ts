@@ -1,8 +1,7 @@
 import type { TypedRule } from './rule.types.ts';
-type Problem = 'bareIssue' | 'commentedCode' | 'divider' | 'emptyTag' | 'jsdocType' | 'longComment' | 'restatement' | 'testStep' | 'untrackedTask';
-/**
- * Comments may only carry what the code cannot: contracts, decisions and non-obvious usage. The patterns
- * screen out the shapes that never do, such as dividers, commented-out code and names spelled out in prose.
- */
-export declare const noLowValueComments: TypedRule<Problem>;
+type Problem = 'bareIssue' | 'commentedCode' | 'divider' | 'emptyTag' | 'jsdocType' | 'longComment' | 'ordinaryComment' | 'restatement' | 'testStep' | 'untrackedTask';
+/** Source presets require intent in code and reserve JSDoc for contracts and usage. */
+export declare const noLowValueComments: TypedRule<Problem, [{
+    allowOrdinaryComments?: boolean;
+}?]>;
 export {};

@@ -9,7 +9,7 @@ Pin a release tag in `package.json`:
 ```json
 {
   "devDependencies": {
-    "@wesley/quality": "github:WesleySmits/quality#v0.4.0"
+    "@wesley/quality": "github:WesleySmits/quality#v0.5.0"
   }
 }
 ```
@@ -18,7 +18,7 @@ Compiled ESM JavaScript and `.d.ts` files are committed in `dist/` (and verified
 
 ### Plain TypeScript and opt-in modules
 
-Until a release includes the root preset, pin the full Git commit that provides it. The v0.4.0 tag only has the combined lint presets.
+The plain TypeScript preset is available from v0.5.0. Projects upgrading from v0.4.0 can keep using the combined presets through the existing subpath exports.
 
 The root export defaults to plain TypeScript, including the shared type-safety, class, imports, layout, suppression and test policies. It enables no React, accessibility or TanStack Router rules:
 
@@ -92,7 +92,7 @@ Test this example with a 20,000 g surcharge threshold and a 25,000 g maximum. Ex
 
 ### Applying the rules
 
-Both the plain TypeScript and combined presets enable the naming and comment rules below for JavaScript and TypeScript under `src/`, including nested paths such as `apps/shop/src/` and `packages/billing/src/`. The v0.4.0 tag predates these checks. Projects pinned to an earlier revision keep their current behaviour until they upgrade.
+From v0.5.0, both the plain TypeScript and combined presets enable the naming and comment rules below for JavaScript and TypeScript under `src/`, including nested paths such as `apps/shop/src/` and `packages/billing/src/`. Projects pinned to an earlier release keep their current behaviour until they upgrade.
 
 For agent-assisted reviews, point the consuming project's `AGENTS.md` to the “Readable business logic” section of `node_modules/@wesley/quality/README.md`. This keeps the review criteria in sync with the installed preset.
 

@@ -2,6 +2,7 @@
   "name": "@wesley/quality",
   "version": "0.5.0",
   "description": "Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules, and Fallow boundaries.",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "wesley-suppression-audit": "./dist/suppression-audit-cli.js",

@@ -2,6 +2,10 @@
 
 Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules, and Fallow boundaries across Wesley's TypeScript / React / TanStack repositories.
 
+## License
+
+The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.5.0` release. Third-party dependencies retain their own licenses.
+
 ## Consumption
 
 Pin a release tag in `package.json`:

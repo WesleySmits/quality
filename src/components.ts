@@ -1,6 +1,6 @@
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import prettier from 'prettier';
+import type * as Prettier from 'prettier';
 
 import { componentLayers, componentTemplates } from './component-templates.ts';
 import prettierConfig from './prettier.ts';
@@ -11,7 +11,8 @@ const safePascalCaseComponentName = /^[A-Z][A-Za-z0-9]{0,63}$/;
 
 /**
  * Creates `<componentsDir>/<layer>/<name>/` with the component, CSS Module and typed story.
- * Never overwrites, and never creates a missing components or layer directory.
+ * Never overwrites, and never creates a missing components or layer directory. Formats the files when the
+ * project has Prettier; without it, run the project's own formatter afterwards.
  */
 export async function generateComponent({
   componentsDir,
@@ -37,10 +38,11 @@ export async function generateComponent({
     content,
   }));
   try {
+    const prettier = await loadPrettier();
     for (const { file, content } of files) {
-      const options = (await prettier.resolveConfig(file)) ?? prettierConfig;
-      const formatted = await prettier.format(content, { ...options, filepath: file });
-      await writeFile(file, formatted, { flag: 'wx' });
+      const options = (await prettier?.resolveConfig(file)) ?? prettierConfig;
+      const formatted = await prettier?.format(content, { ...options, filepath: file });
+      await writeFile(file, formatted ?? content, { flag: 'wx' });
     }
   } catch (error) {
     await rm(folder, { recursive: true, force: true });
@@ -49,6 +51,18 @@ export async function generateComponent({
   }
 
   return files.map(({ file }) => file);
+}
+
+async function loadPrettier(): Promise<typeof Prettier | undefined> {
+  try {
+    return await import('prettier');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ERR_MODULE_NOT_FOUND') {
+      return undefined;
+    }
+
+    throw error;
+  }
 }
 
 async function exists(file: string): Promise<boolean> {

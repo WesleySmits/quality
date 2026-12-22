@@ -1,5 +1,11 @@
 {
   "name": "oxlint-js-plugins",
-  "detection": { "type": "dependency", "package": "oxlint" },
+  "detection": {
+    "type": "any",
+    "conditions": [
+      { "type": "dependency", "package": "oxlint" },
+      { "type": "dependency", "package": "@wesley/quality" }
+    ]
+  },
   "toolingDependencies": ["@typescript-eslint/eslint-plugin", "oxlint-plugin-eslint"]
 }

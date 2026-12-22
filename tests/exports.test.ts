@@ -6,6 +6,7 @@ import path from 'node:path';
 import { describe, test } from 'node:test';
 import stylelint from 'stylelint';
 
+import { componentTemplates } from '../dist/component-templates.js';
 import { componentLayers, generateComponent } from '../dist/components.js';
 import cssLayers from '../dist/css-layers.js';
 import { defineRestConfig } from '../dist/eslint-rest.js';
@@ -123,6 +124,9 @@ void describe('@wesley/quality compiled dist exports', () => {
       assert.deepEqual((await readdir(folder)).sort(), ['PriceTag.module.css', 'PriceTag.stories.tsx', 'PriceTag.tsx']);
       assert.match(await readFile(path.join(folder, 'PriceTag.module.css'), 'utf8'), /^@layer components \{/);
       assert.deepEqual(await findStoryCoverageProblems(componentsDir), []);
+      for (const [file, template] of Object.entries(componentTemplates('PriceTag', 'atoms'))) {
+        assert.equal(await readFile(path.join(folder, file), 'utf8'), template, `${file} is not in the preset's style`);
+      }
     } finally {
       await rm(componentsDir, { recursive: true, force: true });
     }

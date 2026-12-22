@@ -1,11 +1,12 @@
 import type { Linter } from 'eslint';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import type { DummyRuleMap, OxlintConfig, OxlintGlobals, OxlintOverride } from 'oxlint';
+import type { OxlintConfig } from 'oxlint';
 
 import { defineConfig } from './eslint.ts';
 import type { ConfigOptions } from './eslint.ts';
 import { eslintRules, jsRules, nativeRules } from './hybrid-rules.ts';
+import type { OxlintPreset, OxlintPresetGlobals, OxlintPresetOverride, OxlintPresetRules } from './oxlint.types.ts';
 
 const nativePlugins: Partial<Record<string, 'typescript' | 'react' | 'jsx-a11y'>> = {
   '@typescript-eslint': 'typescript',
@@ -22,13 +23,13 @@ const categories = ['correctness', 'nursery', 'pedantic', 'perf', 'restriction',
  * and with the same globs, so new files get the rules of their path. `eslintRules` stay with ESLint. ESLint
  * keeps earlier options on a severity-only entry and Oxlint drops them, so such an entry fails instead.
  */
-export function defineOxlintConfig(options: ConfigOptions): OxlintConfig {
+export function defineOxlintConfig(options: ConfigOptions): OxlintPreset {
   const configs = defineConfig(options);
   const live = liveRules(configs);
   const { translate, native, js } = ruleTranslator();
   const settings: Record<string, unknown> = {};
   const ignorePatterns = ['**/*.astro', '**/*.svelte', '**/*.vue'];
-  const overrides: OxlintOverride[] = [];
+  const overrides: OxlintPresetOverride[] = [];
   for (const [index, config] of configs.entries()) {
     checkKeys(config);
     const ignores = patterns(config.ignores, 'ignores');
@@ -59,7 +60,7 @@ export function defineOxlintConfig(options: ConfigOptions): OxlintConfig {
     settings,
     ignorePatterns,
     overrides,
-  };
+  } satisfies OxlintConfig;
 }
 
 function isOff(entry: Linter.RuleEntry | undefined): boolean {
@@ -107,7 +108,7 @@ function checkKeys(config: Linter.Config): void {
   }
 }
 
-function globalValue(value: Linter.GlobalConf): OxlintGlobals[string] {
+function globalValue(value: Linter.GlobalConf): OxlintPresetGlobals[string] {
   if (value === 'off') {
     return 'off';
   }
@@ -115,7 +116,7 @@ function globalValue(value: Linter.GlobalConf): OxlintGlobals[string] {
   return [true, 'writable', 'writeable'].includes(value) ? 'writable' : 'readonly';
 }
 
-function globals({ globals: values = {} }: Linter.LanguageOptions): OxlintGlobals | undefined {
+function globals({ globals: values = {} }: Linter.LanguageOptions): OxlintPresetGlobals | undefined {
   const entries = Object.entries(values);
 
   return entries.length > 0
@@ -156,7 +157,7 @@ function liveRules(configs: Linter.Config[]): Partial<Linter.RulesRecord>[] {
 
 /** Translates rule entries in config order, recording which native and JS plugins they need. */
 function ruleTranslator(): {
-  translate: (rules: Partial<Linter.RulesRecord>) => DummyRuleMap;
+  translate: (rules: Partial<Linter.RulesRecord>) => OxlintPresetRules;
   native: Set<string>;
   js: Set<string>;
 } {
@@ -166,7 +167,7 @@ function ruleTranslator(): {
   const js = new Set<string>();
   const skip = (rule: string, entry: Linter.RuleEntry): boolean =>
     eslintRules.some((name) => name === rule) || (isOff(entry) && !enabled.has(rule));
-  const translate = (rules: Partial<Linter.RulesRecord>): DummyRuleMap =>
+  const translate = (rules: Partial<Linter.RulesRecord>): OxlintPresetRules =>
     Object.fromEntries(
       Object.entries(rules).flatMap(([rule, entry]) => {
         if (!entry || skip(rule, entry)) {

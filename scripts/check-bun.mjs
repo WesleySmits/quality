@@ -35,19 +35,18 @@ try {
   }
 
   mkdirSync(path.join(project, 'src/components/atoms'), { recursive: true });
-  write(
-    'oxlint.config.ts',
-    `import { defineOxlintConfig } from '@wesley/quality';
+  const config = (react) => `import { defineOxlintConfig } from '@wesley/quality';
 
-export default defineOxlintConfig({ tsconfigRootDir: import.meta.dirname });
-`,
-  );
+export default defineOxlintConfig({ tsconfigRootDir: import.meta.dirname, react: ${react} });
+`;
+  write('oxlint.config.ts', config(false));
   write('prettier.config.js', "export { default } from '@wesley/quality/prettier';\n");
   write('src/same.ts', 'export const isSame = (a: number, b: number): boolean => a === b;\n');
   bun(['check', '--no-script']);
   bun(['lint', '--no-script', '--max-warnings=0']);
   bun(['x', '--bun', '--no-install', 'wesley-suppression-audit']);
 
+  write('oxlint.config.ts', config(true));
   const render = (condition) => `export function showCount(count: number, render: (node: unknown) => void): void {
   render(<div>{${condition} && <span>{count}</span>}</div>);
 }

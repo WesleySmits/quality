@@ -20,7 +20,9 @@ import { testPolicyFiles, timeoutPolicyFiles } from "./test-policy.js";
 export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstackRouter = true, }) {
     const version = readReactVersion(tsconfigRootDir);
     const reactSettings = version ? { settings: { react: { version } } } : {};
-    const reactRules = Object.fromEntries(Object.keys(eslintReact.configs['strict-type-checked'].rules ?? {}).map((rule) => [rule, 'error']));
+    const reactRules = Object.fromEntries(Object.keys(eslintReact.configs['strict-type-checked'].rules ?? {})
+        .filter((rule) => rule !== '@eslint-react/no-unused-props' && rule !== '@eslint-react/no-leaked-conditional-rendering')
+        .map((rule) => [rule, 'error']));
     return eslintConfig({ ignores: ignoredPaths }, js.configs.recommended, tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked, {
         languageOptions: {
             parserOptions: { projectService: true, tsconfigRootDir },
@@ -58,7 +60,11 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
         }, {
             files: ['**/*.{jsx,tsx}'],
             settings: { 'jsx-a11y': { components: { Link: 'a' } } },
-            rules: semanticRules,
+            plugins: { react },
+            rules: {
+                ...semanticRules,
+                'react/jsx-no-leaked-render': ['error', { validStrategies: ['coerce', 'ternary'] }],
+            },
         }, {
             files: ['**/*.{jsx,tsx}'],
             ignores: ['src/routes/**', ...testFiles],

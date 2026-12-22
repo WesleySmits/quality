@@ -268,6 +268,7 @@ export const jsRules = {
         alias: 'react-hooks-js',
         rules: ['config', 'gating'],
     },
+    react: { url: import.meta.resolve('eslint-plugin-react'), alias: 'react-js', rules: ['jsx-no-leaked-render'] },
     '@eslint-react': { url: import.meta.resolve('@eslint-react/eslint-plugin'), rules: 'all' },
     '@stylistic': { url: import.meta.resolve('@stylistic/eslint-plugin'), rules: 'all' },
     '@tanstack/router': { url: import.meta.resolve('@tanstack/eslint-plugin-router'), rules: 'all' },

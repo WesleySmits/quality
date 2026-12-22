@@ -50,7 +50,7 @@ Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the mat
 
 A project on Bun 1.5 can use `bun lint` and `bun fmt` without the `oxlint`, `oxlint-tsgolint` and `prettier` packages. `bun lint` reads the same `oxlint.config.ts`. Keep `node_modules` in `.gitignore`, because `bun lint` otherwise reads the config files inside installed packages.
 
-`bun fmt` reads `prettier.config.js`, so the `/prettier` preset works there too. `generateComponent` from `/components` formats its files when Prettier is installed; without it the files keep the preset's style.
+`bun fmt` reads `prettier.config.js`, so the `/prettier` preset works there too. `generateComponent` from `/components` formats its files when Prettier is installed; without it, run `bun fmt` afterwards.
 
 `/eslint-rest` still needs ESLint, which this package includes.
 

@@ -12,7 +12,7 @@ const safePascalCaseComponentName = /^[A-Z][A-Za-z0-9]{0,63}$/;
 /**
  * Creates `<componentsDir>/<layer>/<name>/` with the component, CSS Module and typed story.
  * Never overwrites, and never creates a missing components or layer directory. Formats the files when the
- * project has Prettier; without it they keep the shared preset's style.
+ * project has Prettier; without it, run the project's own formatter afterwards.
  */
 export async function generateComponent({
   componentsDir,

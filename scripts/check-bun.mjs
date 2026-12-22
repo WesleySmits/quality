@@ -48,6 +48,16 @@ export default defineOxlintConfig({ tsconfigRootDir: import.meta.dirname });
   bun(['lint', '--no-script', '--max-warnings=0']);
   bun(['x', '--bun', '--no-install', 'wesley-suppression-audit']);
 
+  const render = (condition) => `export function showCount(count: number, render: (node: unknown) => void): void {
+  render(<div>{${condition} && <span>{count}</span>}</div>);
+}
+`;
+  write('src/Count.tsx', render('count'));
+  const react = bun(['lint', '--no-script', 'src/Count.tsx'], { status: 1 });
+  assert.match(react, /jsx-no-leaked-render/);
+  write('src/Count.tsx', render('!!count'));
+  bun(['lint', '--no-script', 'src/Count.tsx']);
+
   // One native, one type-aware and one custom rule.
   write(
     'src/broken.ts',

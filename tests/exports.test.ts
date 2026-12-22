@@ -42,6 +42,18 @@ function assertExportTarget(subpath: string, target: unknown): void {
 }
 
 void describe('@wesley/quality compiled dist exports', () => {
+  void test('React rendering uses the syntax check only in React presets', () => {
+    const rules = (react: boolean) =>
+      defineOxlintConfig({ tsconfigRootDir: packageRoot, react }).overrides?.flatMap((override) =>
+        Object.keys(override.rules ?? {}),
+      );
+    assert.ok(rules(true)?.includes('react-js/jsx-no-leaked-render'));
+    assert.ok(!rules(false)?.includes('react-js/jsx-no-leaked-render'));
+    const shared = defineConfig({ tsconfigRootDir: packageRoot }).flatMap((config) => Object.keys(config.rules ?? {}));
+    assert.ok(!shared.includes('@eslint-react/no-unused-props'));
+    assert.ok(!shared.includes('@eslint-react/no-leaked-conditional-rendering'));
+  });
+
   void test('every package.json subpath export target exists on disk', () => {
     const manifest: unknown = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8'));
     assert.ok(manifest && typeof manifest === 'object' && 'exports' in manifest);

@@ -73,7 +73,7 @@
     "check:dist": "node scripts/check-dist.mjs",
     "check:bun": "bun scripts/check-bun.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --max-warnings=0 && eslint . --max-warnings=0",
+    "lint": "oxlint --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test --test-concurrency=2 tests/*.test.ts",

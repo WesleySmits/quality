@@ -44,7 +44,11 @@ export function defineConfig({
   const version = readReactVersion(tsconfigRootDir);
   const reactSettings = version ? { settings: { react: { version } } } : {};
   const reactRules = Object.fromEntries(
-    Object.keys(eslintReact.configs['strict-type-checked'].rules ?? {}).map((rule) => [rule, 'error' as const]),
+    Object.keys(eslintReact.configs['strict-type-checked'].rules ?? {})
+      .filter(
+        (rule) => rule !== '@eslint-react/no-unused-props' && rule !== '@eslint-react/no-leaked-conditional-rendering',
+      )
+      .map((rule) => [rule, 'error' as const]),
   );
 
   return eslintConfig(
@@ -94,7 +98,11 @@ export function defineConfig({
           {
             files: ['**/*.{jsx,tsx}'],
             settings: { 'jsx-a11y': { components: { Link: 'a' } } },
-            rules: semanticRules,
+            plugins: { react },
+            rules: {
+              ...semanticRules,
+              'react/jsx-no-leaked-render': ['error', { validStrategies: ['coerce', 'ternary'] }],
+            },
           },
           {
             files: ['**/*.{jsx,tsx}'],

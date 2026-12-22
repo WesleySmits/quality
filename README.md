@@ -42,7 +42,7 @@ export default defineOxlintConfig({
 });
 ```
 
-The existing `/oxlint` and `/eslint` entrypoints retain their combined React + Router defaults; they accept the same flags to turn individual modules off. `/react` continues to provide the existing effect hooks. React users still run `/eslint-rest` for the two typed React rules that Oxlint cannot execute; plain TypeScript does not need that remainder.
+The existing `/oxlint` and `/eslint` entrypoints retain their combined React + Router defaults; they accept the same flags to turn individual modules off. `/react` continues to provide the existing effect hooks. The React preset runs in one Oxlint or Bun lint pass. It omits unused-prop checking and replaces typed conditional rendering checks with the syntax-based `react/jsx-no-leaked-render` (explicit coercion or ternary). The legacy `/eslint-rest` export remains available to consumers that require both typed checks.
 
 Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the matching `oxlint-tsgolint` version required by your Oxlint release for type-aware linting (1.97.0 requires 7.0.2008 or later). Consumers may use TypeScript 7.0.2: the ESLint-based JS plugins use this package's private TypeScript 6.0.3 dependency, rather than expecting the consumer compiler to expose the old JavaScript compiler API. Native type-aware rules use Oxlint's tsgolint. Oxlint, React, Stylelint and Prettier are optional peers; install the tools and runtimes for the entrypoints you use. The ESLint engine is included for the shared config translation and JS plugins.
 

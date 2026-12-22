@@ -43,13 +43,19 @@ function assertExportTarget(subpath: string, target: unknown): void {
 
 void describe('@wesley/quality compiled dist exports', () => {
   void test('React rendering uses the syntax check only in React presets', () => {
-    const rules = (react: boolean) =>
-      defineOxlintConfig({ tsconfigRootDir: packageRoot, react }).overrides?.flatMap((override) =>
-        Object.keys(override.rules ?? {}),
-      );
-    assert.ok(rules(true)?.includes('react-js/jsx-no-leaked-render'));
-    assert.ok(!rules(false)?.includes('react-js/jsx-no-leaked-render'));
-    const shared = defineConfig({ tsconfigRootDir: packageRoot }).flatMap((config) => Object.keys(config.rules ?? {}));
+    const expected = ['error', { validStrategies: ['coerce', 'ternary'] }];
+    const renderingRules = (react: boolean) =>
+      defineOxlintConfig({ tsconfigRootDir: packageRoot, react })
+        .overrides?.map((override) => override.rules?.['react-js/jsx-no-leaked-render'])
+        .filter((entry) => entry !== undefined);
+    assert.deepEqual(renderingRules(true), [expected]);
+    assert.deepEqual(renderingRules(false), []);
+    const configs = defineConfig({ tsconfigRootDir: packageRoot });
+    assert.deepEqual(
+      configs.map((config) => config.rules?.['react/jsx-no-leaked-render']).filter((entry) => entry !== undefined),
+      [expected],
+    );
+    const shared = configs.flatMap((config) => Object.keys(config.rules ?? {}));
     assert.ok(!shared.includes('@eslint-react/no-unused-props'));
     assert.ok(!shared.includes('@eslint-react/no-leaked-conditional-rendering'));
   });

@@ -4,7 +4,7 @@ Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules,
 
 ## License
 
-The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.5.0` release. Third-party dependencies retain their own licenses.
+The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.6.0` release. Third-party dependencies retain their own licenses.
 
 ## Consumption
 
@@ -13,7 +13,7 @@ Pin a release tag in `package.json`:
 ```json
 {
   "devDependencies": {
-    "@wesley/quality": "github:WesleySmits/quality#v0.5.0"
+    "@wesley/quality": "github:WesleySmits/quality#v0.6.0"
   }
 }
 ```
@@ -48,7 +48,7 @@ Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the mat
 
 ### Bun
 
-A project on Bun 1.5 can use `bun lint` and `bun fmt` without the `oxlint`, `oxlint-tsgolint` and `prettier` packages. `bun lint` reads the same `oxlint.config.ts`. Keep `node_modules` in `.gitignore`, because `bun lint` otherwise reads the config files inside installed packages.
+From v0.6.0, a project on Bun 1.5 can use `bun lint` and `bun fmt` without the `oxlint`, `oxlint-tsgolint` and `prettier` packages. `bun lint` reads the same `oxlint.config.ts`. Keep `node_modules` in `.gitignore`, because `bun lint` otherwise reads the config files inside installed packages.
 
 `bun fmt` reads `prettier.config.js`, so the `/prettier` preset works there too. `generateComponent` from `/components` formats its files when Prettier is installed; without it, run `bun fmt` afterwards.
 

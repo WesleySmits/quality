@@ -44,7 +44,15 @@ export default defineOxlintConfig({
 
 The existing `/oxlint` and `/eslint` entrypoints retain their combined React + Router defaults; they accept the same flags to turn individual modules off. `/react` continues to provide the existing effect hooks. React users still run `/eslint-rest` for the two typed React rules that Oxlint cannot execute; plain TypeScript does not need that remainder.
 
-Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the matching `oxlint-tsgolint` version required by your Oxlint release for type-aware linting (1.97.0 requires 7.0.2008 or later). Consumers may use TypeScript 7.0.2: the ESLint-based JS plugins use this package's private TypeScript 6.0.3 dependency, rather than expecting the consumer compiler to expose the old JavaScript compiler API. Native type-aware rules use Oxlint's tsgolint. React, Stylelint and Prettier are optional peers; install the tools and runtimes for the entrypoints you use. The ESLint engine is included for the shared config translation and JS plugins.
+Oxlint 1.90–1.x is supported, with 1.97.0 used for validation. Install the matching `oxlint-tsgolint` version required by your Oxlint release for type-aware linting (1.97.0 requires 7.0.2008 or later). Consumers may use TypeScript 7.0.2: the ESLint-based JS plugins use this package's private TypeScript 6.0.3 dependency, rather than expecting the consumer compiler to expose the old JavaScript compiler API. Native type-aware rules use Oxlint's tsgolint. Oxlint, React, Stylelint and Prettier are optional peers; install the tools and runtimes for the entrypoints you use. The ESLint engine is included for the shared config translation and JS plugins.
+
+### Bun
+
+A project on Bun 1.5 can use `bun lint` and `bun fmt` without the `oxlint`, `oxlint-tsgolint` and `prettier` packages. `bun lint` reads the same `oxlint.config.ts`. Keep `node_modules` in `.gitignore`, because `bun lint` otherwise reads the config files inside installed packages.
+
+`bun fmt` reads `prettier.config.js`, so the `/prettier` preset works there too. `generateComponent` from `/components` formats its files when Prettier is installed; without it the files keep the preset's style.
+
+`/eslint-rest` still needs ESLint, which this package includes.
 
 ## Subpath exports
 

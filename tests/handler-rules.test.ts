@@ -61,6 +61,7 @@ tester.run('event-handler-method', eventHandlerMethod, {
     'useEventListener("document", "keydown", (event) => { if (event.key === "Escape") close(); });',
     'join.on("users.id", "=", "posts.user_id");',
     'import { index } from "drizzle-orm/pg-core"; index().on(table.personId, table.type);',
+    'import * as pg from "drizzle-orm/pg-core"; pg.index().on(table.personId, table.type);',
     'import { uniqueIndex as uniq } from "drizzle-orm/sqlite-core"; uniq("name").on(table.a, table.b).where(active);',
   ],
   invalid: [

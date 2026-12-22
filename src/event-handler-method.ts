@@ -93,9 +93,13 @@ function listenerMethodName(callee: TSESTree.MemberExpression): string | undefin
 function isOtherApi(object: TSESTree.Expression, scope: Scope.Scope | null): boolean {
   const receiver = unwrapExpression(object);
 
-  return receiver?.type === AST_NODE_TYPES.CallExpression
-    ? isImportedFrom(receiver.callee, drizzleModule, scope)
-    : isImportedFrom(object, nodeEventsModule, scope);
+  if (receiver?.type !== AST_NODE_TYPES.CallExpression) {
+    return isImportedFrom(object, nodeEventsModule, scope);
+  }
+
+  const { callee } = receiver;
+
+  return isImportedFrom(callee.type === AST_NODE_TYPES.MemberExpression ? callee.object : callee, drizzleModule, scope);
 }
 
 function isImportedFrom(node: TSESTree.Expression, module: RegExp, scope: Scope.Scope | null): boolean {

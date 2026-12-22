@@ -69,9 +69,11 @@ function listenerMethodName(callee) {
 /** `node:events` helpers take an emitter first, and Drizzle's `index().on(a, b)` lists table columns. */
 function isOtherApi(object, scope) {
     const receiver = unwrapExpression(object);
-    return receiver?.type === AST_NODE_TYPES.CallExpression
-        ? isImportedFrom(receiver.callee, drizzleModule, scope)
-        : isImportedFrom(object, nodeEventsModule, scope);
+    if (receiver?.type !== AST_NODE_TYPES.CallExpression) {
+        return isImportedFrom(object, nodeEventsModule, scope);
+    }
+    const { callee } = receiver;
+    return isImportedFrom(callee.type === AST_NODE_TYPES.MemberExpression ? callee.object : callee, drizzleModule, scope);
 }
 function isImportedFrom(node, module, scope) {
     if (!scope || node.type !== AST_NODE_TYPES.Identifier) {

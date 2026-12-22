@@ -60,8 +60,18 @@ tester.run('event-handler-method', eventHandlerMethod, {
     'setTimeout(() => tick(), 100);',
     'useEventListener("document", "keydown", (event) => { if (event.key === "Escape") close(); });',
     'join.on("users.id", "=", "posts.user_id");',
+    'import { index } from "drizzle-orm/pg-core"; index().on(table.personId, table.type);',
+    'import { uniqueIndex as uniq } from "drizzle-orm/sqlite-core"; uniq("name").on(table.a, table.b).where(active);',
   ],
   invalid: [
+    {
+      code: 'import { index } from "./emitters"; index().on("data", onData);',
+      errors: [{ messageId: 'invalidName', data: { method: 'on' } }],
+    },
+    {
+      code: 'import { index } from "drizzle-orm/pg-core"; emitter.on("data", index);',
+      errors: [{ messageId: 'invalidName', data: { method: 'on' } }],
+    },
     {
       code: 'target.addEventListener("click", (event) => { count += 1; void event; });',
       errors: [{ messageId: 'inlineLogic', data: { method: 'addEventListener' } }],

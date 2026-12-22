@@ -12,7 +12,8 @@ const registrationMethods = new Set([
 ]);
 const removalMethods = new Set(['removeEventListener', 'off', 'removeListener']);
 const domListenerMethods = new Set(['addEventListener', 'removeEventListener']);
-const nodeEventsModules = new Set(['events', 'node:events']);
+const nodeEventsModule = /^(?:node:)?events$/u;
+const drizzleModule = /^drizzle-orm(?:\/|$)/u;
 /**
  * Event listener registrations and removals must reference a dedicated `handle*` / `#handle*`
  * function or method rather than embedding inline business logic. A single-call delegation
@@ -37,7 +38,7 @@ export const eventHandlerMethod = {
                     return;
                 }
                 const method = listenerMethodName(callee);
-                if (!method || isNodeEventsHelper(callee, scopeOf(context.sourceCode, node))) {
+                if (!method || isOtherApi(callee.object, scopeOf(context.sourceCode, node))) {
                     return;
                 }
                 const listenerArg = node.arguments[1];
@@ -65,15 +66,24 @@ function listenerMethodName(callee) {
     }
     return registrationMethods.has(name) || removalMethods.has(name) ? name : undefined;
 }
-function isNodeEventsHelper(callee, scope) {
-    if (!scope || callee.object.type !== AST_NODE_TYPES.Identifier) {
+/** `node:events` helpers take an emitter first, and Drizzle's `index().on(a, b)` lists table columns. */
+function isOtherApi(object, scope) {
+    const receiver = unwrapExpression(object);
+    if (receiver?.type !== AST_NODE_TYPES.CallExpression) {
+        return isImportedFrom(object, nodeEventsModule, scope);
+    }
+    const { callee } = receiver;
+    return isImportedFrom(callee.type === AST_NODE_TYPES.MemberExpression ? callee.object : callee, drizzleModule, scope);
+}
+function isImportedFrom(node, module, scope) {
+    if (!scope || node.type !== AST_NODE_TYPES.Identifier) {
         return false;
     }
-    const variable = findVariable(scope, callee.object.name);
+    const variable = findVariable(scope, node.name);
     if (!isLocalDeclaration(variable)) {
         return false;
     }
     return (variable?.defs.some((def) => def.type === 'ImportBinding' &&
         typeof def.parent.source.value === 'string' &&
-        nodeEventsModules.has(def.parent.source.value)) ?? false);
+        module.test(def.parent.source.value)) ?? false);
 }

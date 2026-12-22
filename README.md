@@ -4,7 +4,7 @@ Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules,
 
 ## License
 
-The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.6.0` release. Third-party dependencies retain their own licenses.
+The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.6.1` release. Third-party dependencies retain their own licenses.
 
 ## Consumption
 
@@ -13,7 +13,7 @@ Pin a release tag in `package.json`:
 ```json
 {
   "devDependencies": {
-    "@wesley/quality": "github:WesleySmits/quality#v0.6.0"
+    "@wesley/quality": "github:WesleySmits/quality#v0.6.1"
   }
 }
 ```
@@ -113,7 +113,7 @@ When upgrading, run the project's lint command and review each finding in contex
 ## Custom `wesley/*` rules
 
 - `wesley/class-file`, `wesley/type-file`, `wesley/internal-anchor`, `wesley/explained-suppression`, `wesley/deterministic-tests`, `wesley/no-test-timeout`
-- `wesley/event-handler-method` — requires event listener registrations (`addEventListener`, `on`, `once`, `addListener`, `prependListener`, `prependOnceListener`) and removals (`removeEventListener`, `off`, `removeListener`) to pass a `handle*` / `#handle*` handler reference (or, on registrations, `.bind(...)` on a handler or a single-call arrow wrapper with simple forwarding arguments such as `(event) => { this.#handleKeyDown(event); }` to satisfy `@typescript-eslint/unbound-method`). Inline business logic, fresh inline/bound functions on removals, and non-`handle*` references are rejected; `node:events` `on`/`once` helpers, DOM `EventListenerObject` (`this` / `{ handleEvent }`), and test files are exempt. Promise `resolve`/`reject` listeners or unrelated `.on(name, fn)` DSLs should either delegate through a `handle*` helper or use a reasoned suppression.
+- `wesley/event-handler-method` — requires event listener registrations (`addEventListener`, `on`, `once`, `addListener`, `prependListener`, `prependOnceListener`) and removals (`removeEventListener`, `off`, `removeListener`) to pass a `handle*` / `#handle*` handler reference (or, on registrations, `.bind(...)` on a handler or a single-call arrow wrapper with simple forwarding arguments such as `(event) => { this.#handleKeyDown(event); }` to satisfy `@typescript-eslint/unbound-method`). Inline business logic, fresh inline/bound functions on removals, and non-`handle*` references are rejected; `node:events` `on`/`once` helpers, Drizzle's `index().on(...)` and `unique().on(...)`, DOM `EventListenerObject` (`this` / `{ handleEvent }`), and test files are exempt. Promise `resolve`/`reject` listeners or unrelated `.on(name, fn)` DSLs should either delegate through a `handle*` helper or use a reasoned suppression.
 - `wesley/class-handlers-last` — requires `#handle*` and private `handle*` event-handler instance methods (including arrow/function class fields) to sit at the bottom of a class's private-method block, after non-handler private instance methods, aligning cleanly with `@typescript-eslint/member-ordering`.
 - `wesley/exports-first` — in function modules (files without a class), requires exported top-level functions and exported function variables to appear before module-private helper functions.
 - `wesley/no-generic-function-names` flags the exact names `process`, `execute`, `handleData`, `runAlgorithm` and `resolve` on functions and methods in source. Prefer `processRefund` or `resolveCustomer` when that describes the action. The rule skips calls, callback parameters and members that appear to implement external contracts, such as overrides and explicitly typed objects. It uses syntax, so reviewers still check that the name fits.

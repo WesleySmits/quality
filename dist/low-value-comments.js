@@ -80,6 +80,9 @@ function contentProblem(rawLines, isJsdoc, isTypeScript) {
 function exceedsCommentLimit(lines, isJsdoc, isTypeScript) {
     return lines.length > 4 && (!isJsdoc || isTypeScript);
 }
+function permitsProse(lines, { allowOrdinaryComments, allowedPrefixes }) {
+    return allowOrdinaryComments || allowedPrefixes.some((prefix) => lines[0]?.startsWith(prefix));
+}
 function groupProblem(group, source, policy) {
     const [first] = group;
     const rawLines = group.flatMap(contentLines);
@@ -98,7 +101,7 @@ function groupProblem(group, source, policy) {
     if (restatesDeclaration(group.at(-1) ?? first, lines, source.lines)) {
         return 'restatement';
     }
-    return policy.allowOrdinaryComments || isDocumentation(first, source) ? undefined : 'ordinaryComment';
+    return permitsProse(lines, policy) || isDocumentation(first, source) ? undefined : 'ordinaryComment';
 }
 /** Source presets require intent in code and reserve JSDoc for contracts and usage. */
 export const noLowValueComments = {
@@ -118,7 +121,14 @@ export const noLowValueComments = {
             ordinaryComment: 'Express this explanation in names and business logic. Keep JSDoc only when a contract or function description needs it.',
         },
         schema: [
-            { type: 'object', properties: { allowOrdinaryComments: { type: 'boolean' } }, additionalProperties: false },
+            {
+                type: 'object',
+                properties: {
+                    allowOrdinaryComments: { type: 'boolean' },
+                    allowedPrefixes: { type: 'array', items: { type: 'string', minLength: 1 } },
+                },
+                additionalProperties: false,
+            },
         ],
     },
     create(context) {
@@ -126,6 +136,7 @@ export const noLowValueComments = {
         const policy = {
             isTypeScript: typeScriptFile.test(context.filename),
             allowOrdinaryComments: context.options[0]?.allowOrdinaryComments ?? true,
+            allowedPrefixes: context.options[0]?.allowedPrefixes ?? [],
         };
         return {
             Program() {

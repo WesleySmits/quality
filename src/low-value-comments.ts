@@ -12,6 +12,7 @@ import type { TypedRule } from './rule.types.ts';
 interface CommentPolicy {
   isTypeScript: boolean;
   allowOrdinaryComments: boolean;
+  allowedPrefixes: readonly string[];
 }
 
 type Problem =
@@ -136,6 +137,10 @@ function exceedsCommentLimit(lines: readonly string[], isJsdoc: boolean, isTypeS
   return lines.length > 4 && (!isJsdoc || isTypeScript);
 }
 
+function permitsProse(lines: readonly string[], { allowOrdinaryComments, allowedPrefixes }: CommentPolicy): boolean {
+  return allowOrdinaryComments || allowedPrefixes.some((prefix) => lines[0]?.startsWith(prefix));
+}
+
 function groupProblem(group: CommentGroup, source: SourceCode, policy: CommentPolicy): Problem | undefined {
   const [first] = group;
   const rawLines = group.flatMap(contentLines);
@@ -158,11 +163,14 @@ function groupProblem(group: CommentGroup, source: SourceCode, policy: CommentPo
     return 'restatement';
   }
 
-  return policy.allowOrdinaryComments || isDocumentation(first, source) ? undefined : 'ordinaryComment';
+  return permitsProse(lines, policy) || isDocumentation(first, source) ? undefined : 'ordinaryComment';
 }
 
 /** Source presets require intent in code and reserve JSDoc for contracts and usage. */
-export const noLowValueComments: TypedRule<Problem, [{ allowOrdinaryComments?: boolean }?]> = {
+export const noLowValueComments: TypedRule<
+  Problem,
+  [{ allowOrdinaryComments?: boolean; allowedPrefixes?: string[] }?]
+> = {
   meta: {
     type: 'suggestion',
     docs: { description: 'Keep comments to contracts, decisions and non-obvious usage the code cannot express' },
@@ -180,7 +188,14 @@ export const noLowValueComments: TypedRule<Problem, [{ allowOrdinaryComments?: b
         'Express this explanation in names and business logic. Keep JSDoc only when a contract or function description needs it.',
     },
     schema: [
-      { type: 'object', properties: { allowOrdinaryComments: { type: 'boolean' } }, additionalProperties: false },
+      {
+        type: 'object',
+        properties: {
+          allowOrdinaryComments: { type: 'boolean' },
+          allowedPrefixes: { type: 'array', items: { type: 'string', minLength: 1 } },
+        },
+        additionalProperties: false,
+      },
     ],
   },
   create(context) {
@@ -188,6 +203,7 @@ export const noLowValueComments: TypedRule<Problem, [{ allowOrdinaryComments?: b
     const policy = {
       isTypeScript: typeScriptFile.test(context.filename),
       allowOrdinaryComments: context.options[0]?.allowOrdinaryComments ?? true,
+      allowedPrefixes: context.options[0]?.allowedPrefixes ?? [],
     };
 
     return {

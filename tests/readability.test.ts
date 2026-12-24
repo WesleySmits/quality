@@ -141,6 +141,35 @@ tester.run('source comments', noLowValueComments, {
   })),
 });
 
+const primitiveMarker = [{ allowOrdinaryComments: false, allowedPrefixes: ['primitive:'] }];
+
+tester.run('source comments with an allowed prefix', noLowValueComments, {
+  valid: [
+    { filename: 'src/invoice.ts', code: '// primitive: Native control.\nrender();', options: primitiveMarker },
+    { filename: 'src/invoice.ts', code: '/* primitive: Native control. */\nrender();', options: primitiveMarker },
+  ],
+  invalid: [
+    {
+      filename: 'src/invoice.ts',
+      code: '// A primitive: native control.\nrender();',
+      options: primitiveMarker,
+      errors: [{ messageId: 'ordinaryComment' }],
+    },
+    {
+      filename: 'src/invoice.ts',
+      code: '// primitive: Required since #123.\nrender();',
+      options: primitiveMarker,
+      errors: [{ messageId: 'bareIssue' }],
+    },
+    {
+      filename: 'src/invoice.ts',
+      code: '// primitive: Native control.\nrender();',
+      options: strictComments,
+      errors: [{ messageId: 'ordinaryComment' }],
+    },
+  ],
+});
+
 function oxlintDiagnostics(cwd: string, ...paths: string[]): { rule: string; file: string }[] {
   const result = spawnSync(
     path.join(root, 'node_modules/.bin/oxlint'),

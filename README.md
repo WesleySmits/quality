@@ -4,7 +4,7 @@ Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules,
 
 ## License
 
-The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.6.1` release. Third-party dependencies retain their own licenses.
+The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.6.2` release. Third-party dependencies retain their own licenses.
 
 ## Consumption
 
@@ -13,7 +13,7 @@ Pin a release tag in `package.json`:
 ```json
 {
   "devDependencies": {
-    "@wesley/quality": "github:WesleySmits/quality#v0.6.1"
+    "@wesley/quality": "github:WesleySmits/quality#v0.6.2"
   }
 }
 ```
@@ -117,7 +117,7 @@ When upgrading, run the project's lint command and review each finding in contex
 - `wesley/class-handlers-last` — requires `#handle*` and private `handle*` event-handler instance methods (including arrow/function class fields) to sit at the bottom of a class's private-method block, after non-handler private instance methods, aligning cleanly with `@typescript-eslint/member-ordering`.
 - `wesley/exports-first` — in function modules (files without a class), requires exported top-level functions and exported function variables to appear before module-private helper functions.
 - `wesley/no-generic-function-names` flags the exact names `process`, `execute`, `handleData`, `runAlgorithm` and `resolve` on functions and methods in source. Prefer `processRefund` or `resolveCustomer` when that describes the action. The rule skips calls, callback parameters and members that appear to implement external contracts, such as overrides and explicitly typed objects. It uses syntax, so reviewers still check that the name fits.
-- `wesley/no-low-value-comments` rejects ordinary line and block comments in source (`allowOrdinaryComments: false`). License notices and recognised tool directives such as `@vitest-environment` remain valid. Suppressions still need a reason. Across all linted files it checks for dividers, test-step labels, untracked tasks, bare issue numbers, commented-out code, redundant descriptions, empty JSDoc tags and repeated types in TypeScript. Keep comments to four content lines. JavaScript JSDoc can be longer to carry types.
+- `wesley/no-low-value-comments` rejects ordinary line and block comments in source (`allowOrdinaryComments: false`). License notices and recognised tool directives such as `@vitest-environment` remain valid. Suppressions still need a reason. A project whose own rule requires a marker comment can keep it with `allowedPrefixes`, for example `['primitive:']`. Across all linted files it checks for dividers, test-step labels, untracked tasks, bare issue numbers, commented-out code, redundant descriptions, empty JSDoc tags and repeated types in TypeScript. Keep comments to four content lines. JavaScript JSDoc can be longer to carry types.
 - `wesley/no-raw-effects` — disallows raw `useEffect` and `useLayoutEffect` (named, renamed, `React.*` or destructured from React) in every source file, hooks included. Tests and stories are exempt. See [Effects](#effects).
 - `wesley/no-component-imperative-timer` — disallows imperative `setTimeout`/`setInterval`/`requestAnimationFrame`/`requestIdleCallback` in `src/components/**/*.{jsx,tsx}` (dedicated `use*.ts(x)` hooks and tests/stories are exempt)
 

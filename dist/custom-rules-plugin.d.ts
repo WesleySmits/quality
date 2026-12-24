@@ -15,6 +15,7 @@ declare const _default: {
         'no-generic-function-names': import("./rule.types.ts").TypedRule<"genericName">;
         'no-low-value-comments': import("./rule.types.ts").TypedRule<"bareIssue" | "commentedCode" | "divider" | "emptyTag" | "jsdocType" | "longComment" | "ordinaryComment" | "restatement" | "testStep" | "untrackedTask", [{
             allowOrdinaryComments?: boolean;
+            allowedPrefixes?: string[];
         }?]>;
         'no-raw-effects': import("./rule.types.ts").TypedRule<"rawEffect">;
         'no-test-timeout': import("./rule.types.ts").TypedRule<"timeout">;

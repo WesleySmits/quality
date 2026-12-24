@@ -1,6 +1,6 @@
 {
   "name": "@wesley/quality",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules, and Fallow boundaries.",
   "license": "MIT",
   "type": "module",

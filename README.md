@@ -4,7 +4,7 @@ Shared deterministic code-quality presets, custom Oxlint/ESLint/Stylelint rules,
 
 ## License
 
-The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.6.1` release. Third-party dependencies retain their own licenses.
+The [MIT license](LICENSE) covers the original code in this repository, including the code in the `v0.6.2` release. Third-party dependencies retain their own licenses.
 
 ## Consumption
 
@@ -13,7 +13,7 @@ Pin a release tag in `package.json`:
 ```json
 {
   "devDependencies": {
-    "@wesley/quality": "github:WesleySmits/quality#v0.6.1"
+    "@wesley/quality": "github:WesleySmits/quality#v0.6.2"
   }
 }
 ```

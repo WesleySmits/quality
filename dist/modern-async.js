@@ -25,7 +25,7 @@ function capturesOuterThis(scope, executor) {
     return false;
 }
 function outlivesExecutor(target, scope, executor) {
-    if (target.type === AST_NODE_TYPES.MemberExpression && /^on[a-z]/u.test(staticPropertyName(target) ?? '')) {
+    if (target.type === AST_NODE_TYPES.MemberExpression && /^on[a-zA-Z]/u.test(staticPropertyName(target) ?? '')) {
         return false;
     }
     let root = target;
@@ -75,7 +75,8 @@ export const preferPromiseWithResolvers = {
     },
 };
 function isCallback(node) {
-    return (node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression') && node.params.length === 0;
+    return ((node?.type === 'ArrowFunctionExpression' || (node?.type === 'FunctionExpression' && !node.generator)) &&
+        node.params.length === 0);
 }
 /** The parameterless callback whose whole body is `call`: `() => call` or `() => { call; }`. */
 function callbackAround(call) {

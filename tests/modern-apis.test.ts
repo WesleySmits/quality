@@ -31,6 +31,7 @@ tester.run('prefer-promise-with-resolvers', preferPromiseWithResolvers, {
     'new Promise(resolve => { class Local { open = resolve; init = (this.done = resolve); } });',
     'new Promise(resolve => { class Local { static { this.done = resolve; } } });',
     'const img = new Image(); new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });',
+    'const options = {}; new Promise(resolve => { options.onSuccess = resolve; request(options); });',
     'const reader = new FileReader(); new Promise(resolve => { reader["onload"] = resolve; });',
     'const done = new Promise((resolve) => { emitter.once("done", resolve); });',
     'const value = new Promise((resolve) => { const settle = resolve; settle(1); });',
@@ -91,6 +92,7 @@ const fetchWith = (controller: string): string => `fetch(url, { signal: ${contro
 
 tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
   valid: [
+    `const c = new AbortController(); setTimeout(function* () { c.abort(); }, 1000); ${fetchWith('c')}`,
     `const c = new AbortController(); setTimeout(() => c.abort()); ${fetchWith('c')}`,
     ...['-1', '0.5', '2147483648', 'delay', '"1000"'].map(
       (delay) => `const c = new AbortController(); setTimeout(() => c.abort(), ${delay}); ${fetchWith('c')}`,
@@ -140,6 +142,7 @@ tester.run('prefer-text-decoder', preferTextDecoder, {
     'String.fromCharCode(65, ...bytes);',
     'function encode(btoa) { return btoa(String.fromCharCode(...bytes)); }',
     'function encode(window) { return window.btoa(String.fromCharCode(...bytes)); }',
+    'btoa(encoded, String.fromCharCode(...bytes));',
     'codec.btoa(String.fromCharCode(...bytes));',
     'String.fromCharCode(...[65, ...units]);',
     'const text = String.fromCharCode(...new Uint8Array(buffer));',

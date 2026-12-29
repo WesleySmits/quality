@@ -61,7 +61,7 @@ export const preferTextDecoder: TypedRule<'spreadDecode'> = {
   create(context) {
     return {
       CallExpression(node) {
-        const { callee, parent } = node;
+        const { callee } = node;
         if (
           callee.type !== AST_NODE_TYPES.MemberExpression ||
           callee.object.type !== AST_NODE_TYPES.Identifier ||
@@ -78,7 +78,7 @@ export const preferTextDecoder: TypedRule<'spreadDecode'> = {
           return;
         }
 
-        if (!feedsBtoa(parent, scopeOf(context.sourceCode, node))) {
+        if (!feedsBtoa(node, scopeOf(context.sourceCode, node))) {
           context.report({ node, messageId: 'spreadDecode' });
         }
       },
@@ -86,8 +86,9 @@ export const preferTextDecoder: TypedRule<'spreadDecode'> = {
   },
 };
 
-function feedsBtoa(parent: TSESTree.Node, scope: Scope.Scope | null): boolean {
-  if (parent.type !== AST_NODE_TYPES.CallExpression) {
+function feedsBtoa(node: TSESTree.CallExpression, scope: Scope.Scope | null): boolean {
+  const { parent } = node;
+  if (parent.type !== AST_NODE_TYPES.CallExpression || parent.arguments[0] !== node) {
     return false;
   }
 

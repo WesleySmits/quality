@@ -48,7 +48,7 @@ export const preferTextDecoder = {
     create(context) {
         return {
             CallExpression(node) {
-                const { callee, parent } = node;
+                const { callee } = node;
                 if (callee.type !== AST_NODE_TYPES.MemberExpression ||
                     callee.object.type !== AST_NODE_TYPES.Identifier ||
                     callee.object.name !== 'String' ||
@@ -59,15 +59,16 @@ export const preferTextDecoder = {
                     isLocalDeclaration(findVariable(scopeOf(context.sourceCode, node), 'String'))) {
                     return;
                 }
-                if (!feedsBtoa(parent, scopeOf(context.sourceCode, node))) {
+                if (!feedsBtoa(node, scopeOf(context.sourceCode, node))) {
                     context.report({ node, messageId: 'spreadDecode' });
                 }
             },
         };
     },
 };
-function feedsBtoa(parent, scope) {
-    if (parent.type !== AST_NODE_TYPES.CallExpression) {
+function feedsBtoa(node, scope) {
+    const { parent } = node;
+    if (parent.type !== AST_NODE_TYPES.CallExpression || parent.arguments[0] !== node) {
         return false;
     }
     const { callee } = parent;

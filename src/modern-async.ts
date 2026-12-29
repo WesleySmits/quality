@@ -38,7 +38,7 @@ function capturesOuterThis(scope: Scope.Scope | null, executor: unknown): boolea
 }
 
 function outlivesExecutor(target: TSESTree.Node, scope: Scope.Scope | null, executor: unknown): boolean {
-  if (target.type === AST_NODE_TYPES.MemberExpression && /^on[a-z]/u.test(staticPropertyName(target) ?? '')) {
+  if (target.type === AST_NODE_TYPES.MemberExpression && /^on[a-zA-Z]/u.test(staticPropertyName(target) ?? '')) {
     return false;
   }
 
@@ -107,7 +107,10 @@ interface Declaration {
 }
 
 function isCallback(node: Rule.Node | null): node is Callback {
-  return (node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression') && node.params.length === 0;
+  return (
+    (node?.type === 'ArrowFunctionExpression' || (node?.type === 'FunctionExpression' && !node.generator)) &&
+    node.params.length === 0
+  );
 }
 
 /** The parameterless callback whose whole body is `call`: `() => call` or `() => { call; }`. */

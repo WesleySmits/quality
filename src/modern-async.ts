@@ -2,7 +2,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { Rule, Scope } from 'eslint';
 
-import { findVariable, isLocalDeclaration, isRuleNode, scopeOf } from './component-nuance-apis.ts';
+import { findVariable, isLocalDeclaration, isRuleNode, scopeOf, staticPropertyName } from './component-nuance-apis.ts';
 import type { TypedRule } from './rule.types.ts';
 
 const isGlobal = (scope: Scope.Scope | null, name: string): boolean => !isLocalDeclaration(findVariable(scope, name));
@@ -20,6 +20,10 @@ function declaredOutside(scope: Scope.Scope | null, name: string, fn: unknown): 
 }
 
 function outlivesExecutor(target: TSESTree.Node, scope: Scope.Scope | null, executor: unknown): boolean {
+  if (target.type === AST_NODE_TYPES.MemberExpression && /^on[a-z]/u.test(staticPropertyName(target) ?? '')) {
+    return false;
+  }
+
   let root = target;
   while (root.type === AST_NODE_TYPES.MemberExpression) {
     root = root.object;

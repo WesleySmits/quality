@@ -1,5 +1,5 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { findVariable, isLocalDeclaration, isRuleNode, scopeOf } from "./component-nuance-apis.js";
+import { findVariable, isLocalDeclaration, isRuleNode, scopeOf, staticPropertyName } from "./component-nuance-apis.js";
 const isGlobal = (scope, name) => !isLocalDeclaration(findVariable(scope, name));
 /** True when `name` resolves to a binding outside `fn`, or to an implicit global. */
 function declaredOutside(scope, name, fn) {
@@ -12,6 +12,9 @@ function declaredOutside(scope, name, fn) {
     return true;
 }
 function outlivesExecutor(target, scope, executor) {
+    if (target.type === AST_NODE_TYPES.MemberExpression && /^on[a-z]/u.test(staticPropertyName(target) ?? '')) {
+        return false;
+    }
     let root = target;
     while (root.type === AST_NODE_TYPES.MemberExpression) {
         root = root.object;

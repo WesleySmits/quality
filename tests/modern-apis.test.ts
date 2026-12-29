@@ -26,6 +26,8 @@ const rules = [
 tester.run('prefer-promise-with-resolvers', preferPromiseWithResolvers, {
   valid: [
     'const wait = new Promise((resolve) => setTimeout(resolve, 10));',
+    'const img = new Image(); new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });',
+    'const reader = new FileReader(); new Promise(resolve => { reader["onload"] = resolve; });',
     'const done = new Promise((resolve) => { emitter.once("done", resolve); });',
     'const value = new Promise((resolve) => { const settle = resolve; settle(1); });',
     'import Promise from "bluebird"; let open; new Promise((resolve) => { open = resolve; });',
@@ -105,6 +107,9 @@ tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
 tester.run('prefer-text-decoder', preferTextDecoder, {
   valid: [
     'String.fromCharCode(65);',
+    'let text = ""; for (const unit of units) text += String.fromCharCode(unit);',
+    'window.btoa(String.fromCharCode(...bytes));',
+    'globalThis.btoa(String.fromCharCode(...bytes));',
     'String.fromCharCode(...[0xe9, 0xd800]);',
     'String.fromCharCode(high, low);',
     'String.fromCodePoint(...points);',
@@ -114,6 +119,7 @@ tester.run('prefer-text-decoder', preferTextDecoder, {
   ],
   invalid: [
     'String.fromCharCode(...bytes);',
+    'codec.btoa(String.fromCharCode(...bytes));',
     'String.fromCharCode(...[65, ...units]);',
     'const text = String.fromCharCode(...new Uint8Array(buffer));',
     'String["fromCharCode"](...bytes);',

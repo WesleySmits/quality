@@ -49,7 +49,7 @@ export const preferTextDecoder = {
         type: 'suggestion',
         docs: { description: 'Prefer TextDecoder over spreading bytes into String.fromCharCode' },
         messages: {
-            spreadDecode: 'Large spreads can exceed the argument limit. Use TextDecoder only for bytes with a known encoding. For raw code units, call String.fromCharCode in bounded chunks.',
+            spreadDecode: 'Large spreads can exceed the argument limit. Use TextDecoder only for bytes with a known encoding. For raw code units, loop over the units and append String.fromCharCode(unit).',
         },
         schema: [],
     },
@@ -67,13 +67,23 @@ export const preferTextDecoder = {
                     isLocalDeclaration(findVariable(scopeOf(context.sourceCode, node), 'String'))) {
                     return;
                 }
-                const feedsBtoa = parent.type === AST_NODE_TYPES.CallExpression &&
-                    parent.callee.type === AST_NODE_TYPES.Identifier &&
-                    parent.callee.name === 'btoa';
-                if (!feedsBtoa) {
+                if (!feedsBtoa(parent)) {
                     context.report({ node, messageId: 'spreadDecode' });
                 }
             },
         };
     },
 };
+function feedsBtoa(parent) {
+    if (parent.type !== AST_NODE_TYPES.CallExpression) {
+        return false;
+    }
+    const { callee } = parent;
+    if (callee.type === AST_NODE_TYPES.Identifier) {
+        return callee.name === 'btoa';
+    }
+    return (callee.type === AST_NODE_TYPES.MemberExpression &&
+        callee.object.type === AST_NODE_TYPES.Identifier &&
+        ['window', 'globalThis'].includes(callee.object.name) &&
+        staticPropertyName(callee) === 'btoa');
+}

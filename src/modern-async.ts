@@ -21,7 +21,11 @@ function declaredOutside(scope: Scope.Scope | null, name: string, fn: unknown): 
 
 function capturesOuterThis(scope: Scope.Scope | null, executor: unknown): boolean {
   for (let current = scope; current; current = current.upper) {
-    if (current.type === 'function' && current.block.type !== 'ArrowFunctionExpression') {
+    if (
+      current.type === 'class-field-initializer' ||
+      current.type === 'class-static-block' ||
+      (current.type === 'function' && current.block.type !== 'ArrowFunctionExpression')
+    ) {
       return false;
     }
 
@@ -208,7 +212,7 @@ export const preferAbortSignalTimeout: TypedRule<'timeoutOnly'> = {
     docs: { description: 'Prefer AbortSignal.timeout() over an AbortController that only aborts on a timer' },
     messages: {
       timeoutOnly:
-        'Use AbortSignal.timeout(ms): this AbortController only aborts on a timer. The signal then aborts with a TimeoutError instead of an AbortError.',
+        'Consider AbortSignal.timeout(ms) only if TimeoutError is acceptable and the timer need not keep the Node.js event loop alive.',
     },
     schema: [],
   },

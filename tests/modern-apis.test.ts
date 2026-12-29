@@ -28,6 +28,8 @@ tester.run('prefer-promise-with-resolvers', preferPromiseWithResolvers, {
     'const wait = new Promise((resolve) => setTimeout(resolve, 10));',
     'new Promise(resolve => { const local = {}; local.resolve = resolve; });',
     'new Promise(resolve => { const local = { init() { this.open = resolve; } }; local.init(); });',
+    'new Promise(resolve => { class Local { open = resolve; init = (this.done = resolve); } });',
+    'new Promise(resolve => { class Local { static { this.done = resolve; } } });',
     'const img = new Image(); new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });',
     'const reader = new FileReader(); new Promise(resolve => { reader["onload"] = resolve; });',
     'const done = new Promise((resolve) => { emitter.once("done", resolve); });',
@@ -76,6 +78,10 @@ tester.run('prefer-array-copy-methods', preferArrayCopyMethods, {
     'Array.from(seen).sort();',
   ],
   invalid: [
+    {
+      code: '[...new Uint8Array([2, 10])].sort();',
+      errors: [{ message: /typed arrays.*Array\.from\(items\)\.sort\(\)/u }],
+    },
     { code: '[...items].sort((a, b) => a - b);', errors: [copyMethod('sort', 'toSorted')] },
     { code: '[...items].reverse();', errors: [copyMethod('reverse', 'toReversed')] },
   ],
@@ -109,7 +115,10 @@ tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
     `const c = new AbortController(); setTimeout(() => c.abort(), 1000); ${fetchWith('c')}`,
     `const c = new AbortController(); setTimeout(() => { c.abort(); }, 1000); ${fetchWith('c')}`,
     `const c = new AbortController(); setTimeout(function () { c.abort(); }, 1000); ${fetchWith('c')}`,
-  ].map((code) => ({ code: `function load(url) { ${code} }`, errors: [{ messageId: 'timeoutOnly' }] })),
+  ].map((code) => ({
+    code: `function load(url) { ${code} }`,
+    errors: [{ message: /TimeoutError.*Node.*event loop/u }],
+  })),
 });
 
 tester.run('prefer-text-decoder', preferTextDecoder, {

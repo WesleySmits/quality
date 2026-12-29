@@ -25,7 +25,7 @@ export const preferArrayCopyMethods: TypedRule<'copyMethod'> = {
     docs: { description: 'Prefer toSorted() and toReversed() over sorting or reversing a fresh copy' },
     messages: {
       copyMethod:
-        'Use .{{replacement}}() instead of copying the array to {{method}} it. For a Set or other iterable, use Array.from(items).{{method}}().',
+        'For ordinary arrays, use .{{replacement}}(). For typed arrays, sets and other iterables, use Array.from(items).{{method}}() to preserve array semantics.',
     },
     schema: [],
   },

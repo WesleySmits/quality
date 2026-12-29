@@ -66,6 +66,9 @@ tester.run('prefer-array-copy-methods', preferArrayCopyMethods, {
     '[...a, ...b].sort();',
     '[...items].map(String);',
     'items.slice(1).reverse();',
+    '[1, , 3].slice().reverse();',
+    'items.slice(0).reverse();',
+    'const custom = { slice: () => [2, 1] }; custom.slice().sort();',
     'items.slice().map(String);',
     'items.slice().toString();',
     'Array.from(seen).sort();',
@@ -73,9 +76,6 @@ tester.run('prefer-array-copy-methods', preferArrayCopyMethods, {
   invalid: [
     { code: '[...items].sort((a, b) => a - b);', errors: [copyMethod('sort', 'toSorted')] },
     { code: '[...items].reverse();', errors: [copyMethod('reverse', 'toReversed')] },
-    { code: 'items.slice().sort();', errors: [copyMethod('sort', 'toSorted')] },
-    { code: 'items.slice(0).reverse();', errors: [copyMethod('reverse', 'toReversed')] },
-    { code: 'items.slice()["reverse"]();', errors: [copyMethod('reverse', 'toReversed')] },
   ],
 });
 
@@ -83,6 +83,10 @@ const fetchWith = (controller: string): string => `fetch(url, { signal: ${contro
 
 tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
   valid: [
+    `const c = new AbortController(); setTimeout(() => c.abort()); ${fetchWith('c')}`,
+    ...['-1', '0.5', '2147483648', 'delay', '"1000"'].map(
+      (delay) => `const c = new AbortController(); setTimeout(() => c.abort(), ${delay}); ${fetchWith('c')}`,
+    ),
     // A manual abort or a cancellable timer needs the controller.
     `const c = new AbortController(); setTimeout(() => c.abort(), 1000); button.onclick = () => c.abort(); ${fetchWith('c')}`,
     `const c = new AbortController(); const t = setTimeout(() => c.abort(), 1000); ${fetchWith('c')} clearTimeout(t);`,
@@ -108,6 +112,7 @@ tester.run('prefer-text-decoder', preferTextDecoder, {
   valid: [
     'String.fromCharCode(65);',
     'let text = ""; for (const unit of units) text += String.fromCharCode(unit);',
+    'let text = ""; for (const unit of units.subarray(i, i + 4096)) text += String.fromCharCode(unit);',
     'window.btoa(String.fromCharCode(...bytes));',
     'globalThis.btoa(String.fromCharCode(...bytes));',
     'String.fromCharCode(...[0xe9, 0xd800]);',

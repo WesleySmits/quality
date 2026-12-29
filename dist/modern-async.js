@@ -74,6 +74,12 @@ function callbackAround(call) {
     const fn = block.type === 'BlockStatement' && block.body.length === 1 ? block.parent : null;
     return isCallback(fn) && fn.body === block ? fn : undefined;
 }
+function isTimerDelay(delay) {
+    if (!isRuleNode(delay) || delay.type !== 'Literal' || typeof delay.value !== 'number') {
+        return false;
+    }
+    return Number.isInteger(delay.value) && delay.value >= 0 && delay.value <= 2_147_483_647;
+}
 /**
  * A global `setTimeout(callback, ms)` statement right after the declaration, so no `clearTimeout` can cancel
  * it and the countdown starts with the controller, as `AbortSignal.timeout(ms)` would.
@@ -81,6 +87,8 @@ function callbackAround(call) {
 function isTimeoutStatement(timer, callback, declaration) {
     return (timer?.type === 'CallExpression' &&
         timer.arguments[0] === callback &&
+        timer.arguments.length === 2 &&
+        isTimerDelay(timer.arguments[1]) &&
         timer.callee.type === 'Identifier' &&
         timer.callee.name === 'setTimeout' &&
         timer.parent.type === 'ExpressionStatement' &&

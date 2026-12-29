@@ -9,22 +9,11 @@ const copyMethods = new Map([
   ['reverse', 'toReversed'],
 ]);
 
-/** `[...items]`, `items.slice()` or `items.slice(0)`: a shallow copy made only to be mutated next. */
-function isShallowCopy(node: TSESTree.Expression): boolean {
-  if (node.type === AST_NODE_TYPES.ArrayExpression) {
-    return node.elements.length === 1 && node.elements[0]?.type === AST_NODE_TYPES.SpreadElement;
-  }
-
-  if (node.type !== AST_NODE_TYPES.CallExpression || node.callee.type !== AST_NODE_TYPES.MemberExpression) {
-    return false;
-  }
-
-  const [start, ...rest] = node.arguments;
-
+function isSpreadCopy(node: TSESTree.Expression): boolean {
   return (
-    staticPropertyName(node.callee) === 'slice' &&
-    rest.length === 0 &&
-    (start === undefined || (start.type === AST_NODE_TYPES.Literal && start.value === 0))
+    node.type === AST_NODE_TYPES.ArrayExpression &&
+    node.elements.length === 1 &&
+    node.elements[0]?.type === AST_NODE_TYPES.SpreadElement
   );
 }
 
@@ -43,7 +32,7 @@ export const preferArrayCopyMethods: TypedRule<'copyMethod'> = {
     return {
       CallExpression(node) {
         const { callee } = node;
-        if (callee.type !== AST_NODE_TYPES.MemberExpression || !isShallowCopy(callee.object)) {
+        if (callee.type !== AST_NODE_TYPES.MemberExpression || !isSpreadCopy(callee.object)) {
           return;
         }
 

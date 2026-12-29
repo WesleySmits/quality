@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
+import type { Scope } from 'eslint';
 
 import { findVariable, isLocalDeclaration, scopeOf, staticPropertyName } from './component-nuance-apis.ts';
 import type { TypedRule } from './rule.types.ts';
@@ -77,7 +78,7 @@ export const preferTextDecoder: TypedRule<'spreadDecode'> = {
           return;
         }
 
-        if (!feedsBtoa(parent)) {
+        if (!feedsBtoa(parent, scopeOf(context.sourceCode, node))) {
           context.report({ node, messageId: 'spreadDecode' });
         }
       },
@@ -85,20 +86,21 @@ export const preferTextDecoder: TypedRule<'spreadDecode'> = {
   },
 };
 
-function feedsBtoa(parent: TSESTree.Node): boolean {
+function feedsBtoa(parent: TSESTree.Node, scope: Scope.Scope | null): boolean {
   if (parent.type !== AST_NODE_TYPES.CallExpression) {
     return false;
   }
 
   const { callee } = parent;
   if (callee.type === AST_NODE_TYPES.Identifier) {
-    return callee.name === 'btoa';
+    return callee.name === 'btoa' && !isLocalDeclaration(findVariable(scope, callee.name));
   }
 
   return (
     callee.type === AST_NODE_TYPES.MemberExpression &&
     callee.object.type === AST_NODE_TYPES.Identifier &&
     ['window', 'globalThis'].includes(callee.object.name) &&
-    staticPropertyName(callee) === 'btoa'
+    staticPropertyName(callee) === 'btoa' &&
+    !isLocalDeclaration(findVariable(scope, callee.object.name))
   );
 }

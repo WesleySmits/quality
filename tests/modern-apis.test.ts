@@ -26,6 +26,8 @@ const rules = [
 tester.run('prefer-promise-with-resolvers', preferPromiseWithResolvers, {
   valid: [
     'const wait = new Promise((resolve) => setTimeout(resolve, 10));',
+    'new Promise(resolve => { const local = {}; local.resolve = resolve; });',
+    'new Promise(resolve => { const local = { init() { this.open = resolve; } }; local.init(); });',
     'const img = new Image(); new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; });',
     'const reader = new FileReader(); new Promise(resolve => { reader["onload"] = resolve; });',
     'const done = new Promise((resolve) => { emitter.once("done", resolve); });',
@@ -87,6 +89,8 @@ tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
     ...['-1', '0.5', '2147483648', 'delay', '"1000"'].map(
       (delay) => `const c = new AbortController(); setTimeout(() => c.abort(), ${delay}); ${fetchWith('c')}`,
     ),
+    'const c = new AbortController(); setTimeout(() => c.abort(), 1000);',
+    `const c = new AbortController(); setTimeout(() => c.abort(), ...args); ${fetchWith('c')}`,
     // A manual abort or a cancellable timer needs the controller.
     `const c = new AbortController(); setTimeout(() => c.abort(), 1000); button.onclick = () => c.abort(); ${fetchWith('c')}`,
     `const c = new AbortController(); const t = setTimeout(() => c.abort(), 1000); ${fetchWith('c')} clearTimeout(t);`,
@@ -124,6 +128,9 @@ tester.run('prefer-text-decoder', preferTextDecoder, {
   ],
   invalid: [
     'String.fromCharCode(...bytes);',
+    'String.fromCharCode(65, ...bytes);',
+    'function encode(btoa) { return btoa(String.fromCharCode(...bytes)); }',
+    'function encode(window) { return window.btoa(String.fromCharCode(...bytes)); }',
     'codec.btoa(String.fromCharCode(...bytes));',
     'String.fromCharCode(...[65, ...units]);',
     'const text = String.fromCharCode(...new Uint8Array(buffer));',

@@ -19,6 +19,20 @@ function declaredOutside(scope: Scope.Scope | null, name: string, fn: unknown): 
   return true;
 }
 
+function capturesOuterThis(scope: Scope.Scope | null, executor: unknown): boolean {
+  for (let current = scope; current; current = current.upper) {
+    if (current.type === 'function' && current.block.type !== 'ArrowFunctionExpression') {
+      return false;
+    }
+
+    if (Object.is(current.block, executor)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function outlivesExecutor(target: TSESTree.Node, scope: Scope.Scope | null, executor: unknown): boolean {
   if (target.type === AST_NODE_TYPES.MemberExpression && /^on[a-z]/u.test(staticPropertyName(target) ?? '')) {
     return false;
@@ -30,7 +44,7 @@ function outlivesExecutor(target: TSESTree.Node, scope: Scope.Scope | null, exec
   }
 
   return (
-    root.type === AST_NODE_TYPES.ThisExpression ||
+    (root.type === AST_NODE_TYPES.ThisExpression && capturesOuterThis(scope, executor)) ||
     (root.type === AST_NODE_TYPES.Identifier && declaredOutside(scope, root.name, executor))
   );
 }
@@ -211,7 +225,11 @@ export const preferAbortSignalTimeout: TypedRule<'timeoutOnly'> = {
         const uses = (findVariable(scope, id.name)?.references ?? [])
           .filter((reference) => !Object.is(reference.identifier, id))
           .map((reference) => referenceUse(reference.identifier, declaration));
-        if (!uses.includes('other') && uses.filter((use) => use === 'timeout').length === 1) {
+        if (
+          uses.includes('signal') &&
+          !uses.includes('other') &&
+          uses.filter((use) => use === 'timeout').length === 1
+        ) {
           context.report({ node: init, messageId: 'timeoutOnly' });
         }
       },

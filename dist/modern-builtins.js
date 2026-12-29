@@ -59,23 +59,24 @@ export const preferTextDecoder = {
                     isLocalDeclaration(findVariable(scopeOf(context.sourceCode, node), 'String'))) {
                     return;
                 }
-                if (!feedsBtoa(parent)) {
+                if (!feedsBtoa(parent, scopeOf(context.sourceCode, node))) {
                     context.report({ node, messageId: 'spreadDecode' });
                 }
             },
         };
     },
 };
-function feedsBtoa(parent) {
+function feedsBtoa(parent, scope) {
     if (parent.type !== AST_NODE_TYPES.CallExpression) {
         return false;
     }
     const { callee } = parent;
     if (callee.type === AST_NODE_TYPES.Identifier) {
-        return callee.name === 'btoa';
+        return callee.name === 'btoa' && !isLocalDeclaration(findVariable(scope, callee.name));
     }
     return (callee.type === AST_NODE_TYPES.MemberExpression &&
         callee.object.type === AST_NODE_TYPES.Identifier &&
         ['window', 'globalThis'].includes(callee.object.name) &&
-        staticPropertyName(callee) === 'btoa');
+        staticPropertyName(callee) === 'btoa' &&
+        !isLocalDeclaration(findVariable(scope, callee.object.name)));
 }

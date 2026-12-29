@@ -1,16 +1,5 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
-import { findVariable, isLocalDeclaration, isRuleNode, scopeOf, staticPropertyName } from "./component-nuance-apis.js";
-const isGlobal = (scope, name) => !isLocalDeclaration(findVariable(scope, name));
-/** True when `name` resolves to a binding outside `fn`, or to an implicit global. */
-function declaredOutside(scope, name, fn) {
-    const variable = findVariable(scope, name);
-    for (let current = isLocalDeclaration(variable) ? variable?.scope : null; current; current = current.upper) {
-        if (Object.is(current.block, fn)) {
-            return false;
-        }
-    }
-    return true;
-}
+import { declaredOutside, findVariable, isGlobal, isRuleNode, scopeOf, staticPropertyName, } from "./component-nuance-apis.js";
 function capturesOuterThis(scope, executor) {
     for (let current = scope; current; current = current.upper) {
         if (current.type === 'class-field-initializer' ||
@@ -36,16 +25,17 @@ function outlivesExecutor(target, scope, executor) {
         (root.type === AST_NODE_TYPES.Identifier && declaredOutside(scope, root.name, executor)));
 }
 /** The `new Promise(executor)` whose executor declares `def` as a parameter. */
-function promiseExecutor(def, scope) {
+function promiseExecutor(def, sourceCode) {
     if (def?.type !== 'Parameter' || !isRuleNode(def.node)) {
         return undefined;
     }
-    const { parent } = def.node;
-    const isPromise = parent.type === 'NewExpression' &&
+    const { parent, params } = def.node;
+    const isPromise = params.slice(0, 2).includes(def.name) &&
+        parent.type === 'NewExpression' &&
         parent.arguments[0] === def.node &&
         parent.callee.type === 'Identifier' &&
         parent.callee.name === 'Promise' &&
-        isGlobal(scope, 'Promise');
+        isGlobal(scopeOf(sourceCode, parent), 'Promise');
     return isPromise ? def.node : undefined;
 }
 /** Flags only the deferred pattern: an executor that hands `resolve` or `reject` to an outer binding. */
@@ -66,8 +56,13 @@ export const preferPromiseWithResolvers = {
                 }
                 const scope = scopeOf(context.sourceCode, node);
                 const { name } = node.right;
-                const executor = promiseExecutor(findVariable(scope, name)?.defs[0], scope);
-                if (executor !== undefined && outlivesExecutor(node.left, scope, executor)) {
+                const variable = findVariable(scope, name);
+                const executor = promiseExecutor(variable?.defs[0], context.sourceCode);
+                if (executor === undefined) {
+                    return;
+                }
+                const overwritten = variable?.references.some((ref) => ref.isWrite() && (!ref.identifier.range || ref.identifier.range[0] < node.right.range[0]));
+                if (!overwritten && outlivesExecutor(node.left, scope, executor)) {
                     context.report({ node, messageId: 'deferred', data: { name } });
                 }
             },

@@ -25,6 +25,8 @@ const rules = [
 
 tester.run('prefer-promise-with-resolvers', preferPromiseWithResolvers, {
   valid: [
+    'let data; new Promise((resolve, reject, value = 42) => { data = value; resolve(); });',
+    'let outer; new Promise(resolve => { resolve = other; outer = resolve; });',
     'const wait = new Promise((resolve) => setTimeout(resolve, 10));',
     'new Promise(resolve => { const local = {}; local.resolve = resolve; });',
     'new Promise(resolve => { const local = { init() { this.open = resolve; } }; local.init(); });',
@@ -43,6 +45,7 @@ tester.run('prefer-promise-with-resolvers', preferPromiseWithResolvers, {
       code: 'let resolve; const ready = new Promise((r) => { resolve = r; });',
       errors: [{ messageId: 'deferred', data: { name: 'r' } }],
     },
+    { code: 'let done; new Promise(r => { const Promise = null; done = r; });', errors: [{ messageId: 'deferred' }] },
     { code: 'let done; new Promise((r) => (done = r));', errors: [{ messageId: 'deferred' }] },
     { code: 'new Promise((_, rej) => { fail = rej; });', errors: [{ messageId: 'deferred' }] },
     {
@@ -134,6 +137,7 @@ tester.run('prefer-text-decoder', preferTextDecoder, {
     'String.fromCharCode(high, low);',
     'String.fromCodePoint(...points);',
     // A binary string for base64 is not text, so TextDecoder is the wrong fix.
+    'btoa(String.fromCharCode?.(...bytes));',
     'btoa(String.fromCharCode(...bytes));',
     'function decode(String) { return String.fromCharCode(...bytes); }',
   ],

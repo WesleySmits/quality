@@ -8,6 +8,9 @@ export declare function staticEstreeKey(property: {
 }): string | undefined;
 export declare function findVariable(scope: Scope.Scope | null, name: string): Scope.Variable | null;
 export declare const isLocalDeclaration: (variable: Scope.Variable | null) => boolean;
+export declare const isGlobal: (scope: Scope.Scope | null, name: string) => boolean;
+/** True when `name` resolves to a binding outside `fn`, or to an implicit global. */
+export declare function declaredOutside(scope: Scope.Scope | null, name: string, fn: unknown): boolean;
 export declare function scopeOf(sourceCode: {
     getScope(node: Rule.Node): Scope.Scope;
 }, node: unknown): Scope.Scope | null;

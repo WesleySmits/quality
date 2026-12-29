@@ -27,6 +27,17 @@ export function findVariable(scope, name) {
     return null;
 }
 export const isLocalDeclaration = (variable) => variable !== null && variable.defs.length > 0;
+export const isGlobal = (scope, name) => !isLocalDeclaration(findVariable(scope, name));
+/** True when `name` resolves to a binding outside `fn`, or to an implicit global. */
+export function declaredOutside(scope, name, fn) {
+    const variable = findVariable(scope, name);
+    for (let current = isLocalDeclaration(variable) ? variable?.scope : null; current; current = current.upper) {
+        if (Object.is(current.block, fn)) {
+            return false;
+        }
+    }
+    return true;
+}
 export function scopeOf(sourceCode, node) {
     return isRuleNode(node) ? sourceCode.getScope(node) : null;
 }

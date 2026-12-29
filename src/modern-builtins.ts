@@ -87,8 +87,9 @@ export const preferTextDecoder: TypedRule<'spreadDecode'> = {
 };
 
 function feedsBtoa(node: TSESTree.CallExpression, scope: Scope.Scope | null): boolean {
-  const { parent } = node;
-  if (parent.type !== AST_NODE_TYPES.CallExpression || parent.arguments[0] !== node) {
+  const argument = node.parent.type === AST_NODE_TYPES.ChainExpression ? node.parent : node;
+  const { parent } = argument;
+  if (parent.type !== AST_NODE_TYPES.CallExpression || parent.arguments[0] !== argument) {
     return false;
   }
 

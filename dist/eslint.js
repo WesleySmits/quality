@@ -37,6 +37,10 @@ export function defineConfig({ tsconfigRootDir, react: withReact = true, tanstac
         rules: {
             ...sourceRules,
             ...suppressionRules,
+            'wesley/prefer-abort-signal-timeout': 'error',
+            'wesley/prefer-array-copy-methods': 'error',
+            'wesley/prefer-promise-with-resolvers': 'error',
+            'wesley/prefer-text-decoder': 'error',
             'perfectionist/sort-imports': [
                 'error',
                 {

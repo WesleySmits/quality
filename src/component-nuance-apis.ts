@@ -42,6 +42,21 @@ export function findVariable(scope: Scope.Scope | null, name: string): Scope.Var
 export const isLocalDeclaration = (variable: Scope.Variable | null): boolean =>
   variable !== null && variable.defs.length > 0;
 
+export const isGlobal = (scope: Scope.Scope | null, name: string): boolean =>
+  !isLocalDeclaration(findVariable(scope, name));
+
+/** True when `name` resolves to a binding outside `fn`, or to an implicit global. */
+export function declaredOutside(scope: Scope.Scope | null, name: string, fn: unknown): boolean {
+  const variable = findVariable(scope, name);
+  for (let current = isLocalDeclaration(variable) ? variable?.scope : null; current; current = current.upper) {
+    if (Object.is(current.block, fn)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 export function scopeOf(sourceCode: { getScope(node: Rule.Node): Scope.Scope }, node: unknown): Scope.Scope | null {
   return isRuleNode(node) ? sourceCode.getScope(node) : null;
 }
@@ -77,11 +92,11 @@ export const noComponentImperativeTimer: TypedRule<'timer'> = {
   },
 };
 
-const isHookFile = (filename: string): boolean => hookFilePattern.test(path.basename(filename));
-
-function isRuleNode(node: unknown): node is Rule.Node {
+export function isRuleNode(node: unknown): node is Rule.Node {
   return typeof node === 'object' && node !== null && 'type' in node;
 }
+
+const isHookFile = (filename: string): boolean => hookFilePattern.test(path.basename(filename));
 
 function staticStringValue(node: unknown): string | undefined {
   if (!isRuleNode(node)) {

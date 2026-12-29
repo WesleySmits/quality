@@ -1,0 +1,108 @@
+import { AST_NODE_TYPES } from '@typescript-eslint/utils';
+import type { TSESTree } from '@typescript-eslint/utils';
+import type { Scope } from 'eslint';
+
+import { findVariable, isLocalDeclaration, scopeOf, staticPropertyName } from './component-nuance-apis.ts';
+import type { TypedRule } from './rule.types.ts';
+
+const copyMethods = new Map([
+  ['sort', 'toSorted'],
+  ['reverse', 'toReversed'],
+]);
+
+function isSpreadCopy(node: TSESTree.Expression): boolean {
+  return (
+    node.type === AST_NODE_TYPES.ArrayExpression &&
+    node.elements.length === 1 &&
+    node.elements[0]?.type === AST_NODE_TYPES.SpreadElement
+  );
+}
+
+/** Copy-then-mutate sorting and reversing, which ES2023's change-array-by-copy methods replace. */
+export const preferArrayCopyMethods: TypedRule<'copyMethod'> = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'Prefer toSorted() and toReversed() over sorting or reversing a fresh copy' },
+    messages: {
+      copyMethod:
+        'For ordinary arrays, use .{{replacement}}(). For typed arrays, sets and other iterables, use Array.from(items).{{method}}() to preserve array semantics.',
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (callee.type !== AST_NODE_TYPES.MemberExpression || !isSpreadCopy(callee.object)) {
+          return;
+        }
+
+        const method = staticPropertyName(callee);
+        const replacement = method === undefined ? undefined : copyMethods.get(method);
+        if (method !== undefined && replacement !== undefined) {
+          context.report({ node, messageId: 'copyMethod', data: { method, replacement } });
+        }
+      },
+    };
+  },
+};
+
+/** Limit argument counts without assuming that code units are encoded bytes. */
+export const preferTextDecoder: TypedRule<'spreadDecode'> = {
+  meta: {
+    type: 'suggestion',
+    docs: { description: 'Prefer TextDecoder over spreading bytes into String.fromCharCode' },
+    messages: {
+      spreadDecode:
+        'Large spreads can exceed the argument limit. Use TextDecoder only for bytes with a known encoding. For raw code units, loop over the units and append String.fromCharCode(unit).',
+    },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (
+          callee.type !== AST_NODE_TYPES.MemberExpression ||
+          callee.object.type !== AST_NODE_TYPES.Identifier ||
+          callee.object.name !== 'String' ||
+          staticPropertyName(callee) !== 'fromCharCode' ||
+          !node.arguments.some(
+            (argument) =>
+              argument.type === AST_NODE_TYPES.SpreadElement &&
+              (argument.argument.type !== AST_NODE_TYPES.ArrayExpression ||
+                argument.argument.elements.some((element) => element?.type === AST_NODE_TYPES.SpreadElement)),
+          ) ||
+          isLocalDeclaration(findVariable(scopeOf(context.sourceCode, node), 'String'))
+        ) {
+          return;
+        }
+
+        if (!feedsBtoa(node, scopeOf(context.sourceCode, node))) {
+          context.report({ node, messageId: 'spreadDecode' });
+        }
+      },
+    };
+  },
+};
+
+function feedsBtoa(node: TSESTree.CallExpression, scope: Scope.Scope | null): boolean {
+  const argument = node.parent.type === AST_NODE_TYPES.ChainExpression ? node.parent : node;
+  const { parent } = argument;
+  if (parent.type !== AST_NODE_TYPES.CallExpression || parent.arguments[0] !== argument) {
+    return false;
+  }
+
+  const { callee } = parent;
+  if (callee.type === AST_NODE_TYPES.Identifier) {
+    return callee.name === 'btoa' && !isLocalDeclaration(findVariable(scope, callee.name));
+  }
+
+  return (
+    callee.type === AST_NODE_TYPES.MemberExpression &&
+    callee.object.type === AST_NODE_TYPES.Identifier &&
+    ['window', 'globalThis'].includes(callee.object.name) &&
+    staticPropertyName(callee) === 'btoa' &&
+    !isLocalDeclaration(findVariable(scope, callee.object.name))
+  );
+}

@@ -1,10 +1,9 @@
-// The only module allowed to call raw useEffect: each primitive owns its setup, cleanup and latest callback.
 import { useEffect, useEffectEvent, useState } from 'react';
 
 /** `'window'` and `'document'` resolve inside the effect, so server rendering never touches the globals. */
 export type ListenerTarget = 'window' | 'document' | EventTarget;
 
-// Not distributive: a union of targets falls back to plain events.
+/** Unions of target kinds fall back to plain Event. */
 type EventMapOf<Target> = [Target] extends ['window' | Window]
   ? WindowEventMap
   : [Target] extends ['document' | Document]
@@ -27,14 +26,6 @@ export type EventOf<Target extends ListenerTarget, Type extends string> = [Event
   : Type extends keyof EventMapOf<Target>
     ? EventMapOf<Target>[Type]
     : Event;
-
-function resolveTarget(target: ListenerTarget): EventTarget {
-  if (target === 'window') {
-    return window;
-  }
-
-  return target === 'document' ? document : target;
-}
 
 /**
  * Calls `callback` once, `delay` milliseconds after the delay is set. A new delay restarts the timer and
@@ -95,7 +86,6 @@ export function useObjectUrl(blob: Blob | null): string | null {
   const [entry, setEntry] = useState<{ blob: Blob; url: string } | null>(null);
   useEffect(() => {
     if (blob === null) {
-      // Forget the revoked URL so a later return to the same blob cannot render it.
       setEntry(null);
 
       return undefined;
@@ -110,4 +100,12 @@ export function useObjectUrl(blob: Blob | null): string | null {
   }, [blob]);
 
   return entry?.blob === blob ? entry.url : null;
+}
+
+function resolveTarget(target: ListenerTarget): EventTarget {
+  if (target === 'window') {
+    return window;
+  }
+
+  return target === 'document' ? document : target;
 }

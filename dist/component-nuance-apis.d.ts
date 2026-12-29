@@ -1,7 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils';
 import type { Rule, Scope } from 'eslint';
 import type { TypedRule } from './rule.types.ts';
-export declare function isRuleNode(node: unknown): node is Rule.Node;
 export declare function staticPropertyName(node: TSESTree.MemberExpression): string | undefined;
 export declare function staticEstreeKey(property: {
     computed: boolean;
@@ -17,3 +16,4 @@ export declare function scopeOf(sourceCode: {
  * timing assumptions. Use CSS transitions, event handlers or `useTimeout` from `@wesley/quality/react`.
  */
 export declare const noComponentImperativeTimer: TypedRule<'timer'>;
+export declare function isRuleNode(node: unknown): node is Rule.Node;

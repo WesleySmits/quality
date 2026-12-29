@@ -1,4 +1,3 @@
-// Words that defer the work or only restate the mechanism. A reason names the constraint instead.
 const deferrals = 'todo|fixme|hack|xxx|wip|later|temp|temporary';
 const mechanical = [
     'a|an|the|this|that|it|is|not|no|for|to|of|here|now|see|above|below|because|reason',
@@ -11,9 +10,6 @@ const mechanical = [
  * ignores case with inline modifiers. It screens out placeholders; it cannot judge whether a reason is true.
  */
 export const reasonPattern = new RegExp(String.raw `^(?![\s\S]*\b(?i:${deferrals})\b)(?!(?:\W*\b(?i:${mechanical})\b)*\W*$)(?:\W*\b\w+\b){3}`);
-// Directives that disable or reconfigure a rule, in ESLint's and Oxlint's dialects. Every inline `eslint` rule
-// config counts, even one that enables or strengthens a rule: options can weaken a rule at "error", so the
-// severity alone cannot tell. `*-enable`, `global` and `exported` change no rule settings.
 const overriding = new Set([
     'eslint',
     ...['eslint', 'oxlint'].flatMap((tool) => [`${tool}-disable`, `${tool}-disable-line`, `${tool}-disable-next-line`]),
@@ -30,14 +26,12 @@ function parseDirective(text) {
         reason: divider ? text.slice(divider.index + divider[0].length).trim() : '',
     };
 }
+/** Inline options can weaken a rule even at error severity. The audit skips reset directives such as eslint-enable. */
 function overrideDirective(comment) {
-    // SourceCode includes shebangs at runtime although its comment type omits them.
     if (comment.type === 'Shebang') {
         return undefined;
     }
     const directive = parseDirective(comment.value);
-    // In line comments ESLint recognises only disable-line/disable-next-line; Oxlint also reads a line
-    // `oxlint-disable` as disabling its rules to the end of the file.
     if (!overriding.has(directive.label) ||
         (comment.type === 'Line' &&
             !/^(?:eslint-disable-(?:next-)?line|oxlint-disable(?:-next-line|-line)?)$/u.test(directive.label))) {

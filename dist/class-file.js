@@ -3,7 +3,7 @@ import path from 'node:path';
 /**
  * The expression inside any TypeScript type wrappers.
  */
-function unwrap(node) {
+export function unwrap(node) {
     if (node?.type === AST_NODE_TYPES.TSAsExpression ||
         node?.type === AST_NODE_TYPES.TSNonNullExpression ||
         node?.type === AST_NODE_TYPES.TSSatisfiesExpression ||

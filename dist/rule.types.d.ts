@@ -5,13 +5,12 @@ type TypedVisitor = {
 } & Record<string, {
     visit(node: TSESTree.Node): void;
 }['visit'] | undefined>;
-export type TypedRule<MessageIds extends string> = Omit<JSRuleDefinition<{
+type RuleDefinition<MessageIds extends string, Options extends unknown[]> = JSRuleDefinition<{
     MessageIds: MessageIds;
-    RuleOptions: [];
-}>, 'create'> & {
-    create(context: Parameters<JSRuleDefinition<{
-        MessageIds: MessageIds;
-        RuleOptions: [];
-    }>['create']>[0]): TypedVisitor;
+    RuleOptions: Options;
+}>;
+/** Combine ESLint's rule context with the TypeScript parser's visitor nodes. */
+export type TypedRule<MessageIds extends string, Options extends unknown[] = []> = Omit<RuleDefinition<MessageIds, Options>, 'create'> & {
+    create(context: Parameters<RuleDefinition<MessageIds, Options>['create']>[0]): TypedVisitor;
 };
 export {};

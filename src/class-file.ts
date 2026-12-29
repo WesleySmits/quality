@@ -13,7 +13,7 @@ interface Declared {
 /**
  * The expression inside any TypeScript type wrappers.
  */
-function unwrap(node: TSESTree.Node | null): TSESTree.Node | null {
+export function unwrap(node: TSESTree.Node | null): TSESTree.Node | null {
   if (
     node?.type === AST_NODE_TYPES.TSAsExpression ||
     node?.type === AST_NODE_TYPES.TSNonNullExpression ||

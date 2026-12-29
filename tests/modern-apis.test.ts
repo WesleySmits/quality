@@ -105,6 +105,7 @@ tester.run('prefer-abort-signal-timeout', preferAbortSignalTimeout, {
 tester.run('prefer-text-decoder', preferTextDecoder, {
   valid: [
     'String.fromCharCode(65);',
+    'String.fromCharCode(...[0xe9, 0xd800]);',
     'String.fromCharCode(high, low);',
     'String.fromCodePoint(...points);',
     // A binary string for base64 is not text, so TextDecoder is the wrong fix.
@@ -113,6 +114,7 @@ tester.run('prefer-text-decoder', preferTextDecoder, {
   ],
   invalid: [
     'String.fromCharCode(...bytes);',
+    'String.fromCharCode(...[65, ...units]);',
     'const text = String.fromCharCode(...new Uint8Array(buffer));',
     'String["fromCharCode"](...bytes);',
   ].map((code) => ({ code, errors: [{ messageId: 'spreadDecode' }] })),

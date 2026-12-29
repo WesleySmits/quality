@@ -7,9 +7,7 @@ const group = (
   properties: string[],
 ): { groupName: string; order: 'flexible'; properties: string[] } => ({ groupName, order: 'flexible', properties });
 
-// Raw colors belong in token and theme definitions, which consumers exempt by path.
-// `transparent`, `currentcolor` and `color-mix()` over tokens remain available.
-const colorFunctions = [/^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i];
+const rawColorFunctions = [/^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)$/i];
 
 export default {
   extends: [fileURLToPath(import.meta.resolve('stylelint-config-recommended'))],
@@ -18,14 +16,12 @@ export default {
     fileURLToPath(import.meta.resolve('stylelint-plugin-defensive-css')),
   ],
   ignoreFiles: ['**/node_modules/**', '**/dist/**', '**/storybook-static/**'],
-  // Inline disable comments have no effect; exceptions are reviewed config overrides.
   ignoreDisables: true,
   rules: {
     ...defensive.rules,
     'color-named': 'never',
     'color-no-hex': true,
-    'function-disallowed-list': colorFunctions,
-    // Root-level at-rules such as the mandatory layer do not count toward depth.
+    'function-disallowed-list': rawColorFunctions,
     'max-nesting-depth': 2,
     'selector-max-id': 0,
     'selector-max-compound-selectors': 3,
@@ -34,7 +30,6 @@ export default {
     'defensive-css/require-scrollbar-gutter': true,
     'selector-class-pattern':
       '^[a-z][a-zA-Z0-9]*(?:-[a-z0-9]+)*(?:__[a-z0-9]+(?:-[a-z0-9]+)*)?(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?$',
-    // `:target-current` (scroll markers) is newer than Stylelint's pseudo-class list.
     'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['global', 'local', 'target-current'] }],
     'order/properties-order': [
       group('Positioning', [

@@ -1,4 +1,8 @@
 import type { Linter } from 'eslint';
-export declare function defineConfig({ tsconfigRootDir }: {
+export interface ConfigOptions {
     tsconfigRootDir: string;
-}): Linter.Config[];
+    react?: boolean;
+    tanstackRouter?: boolean;
+}
+/** Legacy ESLint consumers keep the combined preset unless they explicitly select modules. */
+export declare function defineConfig({ tsconfigRootDir, react: withReact, tanstackRouter, }: ConfigOptions): Linter.Config[];

@@ -2,17 +2,56 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { defineConfig } from "./eslint.js";
 import { eslintRules, jsRules, nativeRules } from "./hybrid-rules.js";
-// Oxlint plugins that hold the native rules of each ESLint namespace; core rules need none.
 const nativePlugins = {
     '@typescript-eslint': 'typescript',
     'jsx-a11y': 'jsx-a11y',
     react: 'react',
     'react-hooks': 'react',
 };
-// Oxlint parses by file extension and reads types through tsgolint, so parser settings do not carry over.
-const parserKeys = new Set(['parser', 'parserOptions', 'sourceType', 'ecmaVersion']);
+const eslintOnlyParserKeys = new Set(['parser', 'parserOptions', 'sourceType', 'ecmaVersion']);
 const configKeys = new Set(['name', 'files', 'ignores', 'plugins', 'rules', 'settings', 'languageOptions']);
 const categories = ['correctness', 'nursery', 'pedantic', 'perf', 'restriction', 'style', 'suspicious'];
+/**
+ * Translates the ESLint flat config into an Oxlint config: one override per config object, in the same order
+ * and with the same globs, so new files get the rules of their path. `eslintRules` stay with ESLint. ESLint
+ * keeps earlier options on a severity-only entry and Oxlint drops them, so such an entry fails instead.
+ */
+export function defineOxlintConfig(options) {
+    const configs = defineConfig(options);
+    const live = liveRules(configs);
+    const { translate, native, js } = ruleTranslator();
+    const settings = {};
+    const ignorePatterns = ['**/*.astro', '**/*.svelte', '**/*.vue'];
+    const overrides = [];
+    for (const [index, config] of configs.entries()) {
+        checkKeys(config);
+        const ignores = patterns(config.ignores, 'ignores');
+        if (ignores && Object.keys(config).every((key) => key === 'ignores' || key === 'name')) {
+            ignorePatterns.push(...ignores);
+            continue;
+        }
+        mergeSettings(settings, config);
+        const fileGlobals = globals(config.languageOptions ?? {});
+        overrides.push({
+            files: patterns(config.files, 'files') ?? ['**/*'],
+            ...(ignores && { excludeFiles: ignores }),
+            ...(fileGlobals && { globals: fileGlobals }),
+            rules: translate(live[index] ?? {}),
+        });
+    }
+    return {
+        plugins: [...new Set([...native].flatMap((namespace) => nativePlugins[namespace] ?? []))],
+        jsPlugins: [...js].flatMap((namespace) => {
+            const plugin = jsRules[namespace];
+            return plugin ? [{ name: plugin.alias ?? namespace, specifier: fileURLToPath(plugin.url) }] : [];
+        }),
+        categories: Object.fromEntries(categories.map((category) => [category, 'off'])),
+        options: { typeAware: true, reportUnusedDisableDirectives: 'error', respectEslintDisableDirectives: false },
+        settings,
+        ignorePatterns,
+        overrides,
+    };
+}
 function isOff(entry) {
     return entry === undefined || [0, 'off'].includes(Array.isArray(entry) ? entry[0] : entry);
 }
@@ -39,7 +78,7 @@ function patterns(value, key) {
     throw new Error(`Oxlint overrides take plain glob lists; ${key} has nested, negated or function patterns.`);
 }
 function checkKeys(config) {
-    const unsupported = Object.keys(config.languageOptions ?? {}).find((name) => name !== 'globals' && !parserKeys.has(name)) ??
+    const unsupported = Object.keys(config.languageOptions ?? {}).find((name) => name !== 'globals' && !eslintOnlyParserKeys.has(name)) ??
         Object.keys(config).find((key) => key === 'linterOptions'
             ? !isDeepStrictEqual(config.linterOptions, { reportUnusedDisableDirectives: 'error' })
             : !configKeys.has(key));
@@ -86,7 +125,6 @@ function ruleTranslator() {
     const enabled = new Set();
     const native = new Set();
     const js = new Set();
-    // ESLint keeps this rule, and an `off` for a rule nothing enabled yet changes nothing.
     const skip = (rule, entry) => eslintRules.some((name) => name === rule) || (isOff(entry) && !enabled.has(rule));
     const translate = (rules) => Object.fromEntries(Object.entries(rules).flatMap(([rule, entry]) => {
         if (!entry || skip(rule, entry)) {
@@ -113,46 +151,4 @@ function mergeSettings(settings, config) {
         }
         settings[key] = value;
     }
-}
-/**
- * Translates the ESLint flat config into an Oxlint config: one override per config object, in the same order
- * and with the same globs, so new files get the rules of their path. `eslintRules` stay with ESLint. ESLint
- * keeps earlier options on a severity-only entry and Oxlint drops them, so such an entry fails instead.
- */
-export function defineOxlintConfig({ tsconfigRootDir }) {
-    const configs = defineConfig({ tsconfigRootDir });
-    const live = liveRules(configs);
-    const { translate, native, js } = ruleTranslator();
-    const settings = {};
-    // Oxlint also lints script blocks in these files, which the ESLint config does not.
-    const ignorePatterns = ['**/*.astro', '**/*.svelte', '**/*.vue'];
-    const overrides = [];
-    for (const [index, config] of configs.entries()) {
-        checkKeys(config);
-        const ignores = patterns(config.ignores, 'ignores');
-        if (ignores && Object.keys(config).every((key) => key === 'ignores' || key === 'name')) {
-            ignorePatterns.push(...ignores);
-            continue;
-        }
-        mergeSettings(settings, config);
-        const fileGlobals = globals(config.languageOptions ?? {});
-        overrides.push({
-            files: patterns(config.files, 'files') ?? ['**/*'],
-            ...(ignores && { excludeFiles: ignores }),
-            ...(fileGlobals && { globals: fileGlobals }),
-            rules: translate(live[index] ?? {}),
-        });
-    }
-    return {
-        plugins: [...new Set([...native].flatMap((namespace) => nativePlugins[namespace] ?? []))],
-        jsPlugins: [...js].flatMap((namespace) => {
-            const plugin = jsRules[namespace];
-            return plugin ? [{ name: plugin.alias ?? namespace, specifier: fileURLToPath(plugin.url) }] : [];
-        }),
-        categories: Object.fromEntries(categories.map((category) => [category, 'off'])),
-        options: { typeAware: true, reportUnusedDisableDirectives: 'error', respectEslintDisableDirectives: false },
-        settings,
-        ignorePatterns,
-        overrides,
-    };
 }

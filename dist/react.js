@@ -1,11 +1,4 @@
-// The only module allowed to call raw useEffect: each primitive owns its setup, cleanup and latest callback.
 import { useEffect, useEffectEvent, useState } from 'react';
-function resolveTarget(target) {
-    if (target === 'window') {
-        return window;
-    }
-    return target === 'document' ? document : target;
-}
 /**
  * Calls `callback` once, `delay` milliseconds after the delay is set. A new delay restarts the timer and
  * `null` cancels it. The latest callback runs, so passing an inline function does not restart the timer.
@@ -48,7 +41,6 @@ export function useObjectUrl(blob) {
     const [entry, setEntry] = useState(null);
     useEffect(() => {
         if (blob === null) {
-            // Forget the revoked URL so a later return to the same blob cannot render it.
             setEntry(null);
             return undefined;
         }
@@ -59,4 +51,10 @@ export function useObjectUrl(blob) {
         };
     }, [blob]);
     return entry?.blob === blob ? entry.url : null;
+}
+function resolveTarget(target) {
+    if (target === 'window') {
+        return window;
+    }
+    return target === 'document' ? document : target;
 }

@@ -43,16 +43,13 @@ export const preferArrayCopyMethods = {
         };
     },
 };
-/**
- * Spreading bytes into `String.fromCharCode` overflows the call stack on large inputs and decodes each
- * byte as Latin-1. `btoa(String.fromCharCode(...bytes))` is a binary string, not text, so it is exempt.
- */
+/** Limit argument counts without assuming that code units are encoded bytes. */
 export const preferTextDecoder = {
     meta: {
         type: 'suggestion',
         docs: { description: 'Prefer TextDecoder over spreading bytes into String.fromCharCode' },
         messages: {
-            spreadDecode: 'Decode with new TextDecoder().decode(bytes), or new TextDecoder("utf-16le").decode(units) for UTF-16 code units. Spreading into String.fromCharCode overflows the call stack on large inputs.',
+            spreadDecode: 'Large spreads can exceed the argument limit. Use TextDecoder only for bytes with a known encoding. For raw code units, call String.fromCharCode in bounded chunks.',
         },
         schema: [],
     },
@@ -64,7 +61,9 @@ export const preferTextDecoder = {
                     callee.object.type !== AST_NODE_TYPES.Identifier ||
                     callee.object.name !== 'String' ||
                     staticPropertyName(callee) !== 'fromCharCode' ||
-                    !node.arguments.some((argument) => argument.type === AST_NODE_TYPES.SpreadElement) ||
+                    !node.arguments.some((argument) => argument.type === AST_NODE_TYPES.SpreadElement &&
+                        (argument.argument.type !== AST_NODE_TYPES.ArrayExpression ||
+                            argument.argument.elements.some((element) => element?.type === AST_NODE_TYPES.SpreadElement))) ||
                     isLocalDeclaration(findVariable(scopeOf(context.sourceCode, node), 'String'))) {
                     return;
                 }

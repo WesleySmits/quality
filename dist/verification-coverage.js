@@ -4,6 +4,73 @@ const requiredFields = new Set(['Flow impact', 'Recipes', 'Result', 'Evidence', 
 const placeholderReasons = new Set(['not applicable', 'no changes', 'none', 'n/a']);
 const requiredRecipeHeadings = ['Sub-features', 'How to get to it (user POV)', 'Gotchas'];
 export const fullCommitShaPattern = /^[0-9a-f]{40}$/i;
+/** Parse and validate the `## Verification coverage` block from a PR description. */
+export function parseVerificationDeclaration(body) {
+    const block = extractVerificationSection(body ?? '');
+    const values = extractVerificationFields(block);
+    if (values.size !== requiredFields.size) {
+        throw new Error('Fill all six verification fields from the PR template.');
+    }
+    const flowImpact = parseFlowImpact(requireField(values, 'Flow impact'));
+    const reason = requireField(values, 'Reason');
+    if (reason.length < 10 || placeholderReasons.has(reason.toLowerCase())) {
+        throw new Error('Explain the flow impact or no-flow reason in at least 10 characters.');
+    }
+    return {
+        flowImpact,
+        recipes: requireField(values, 'Recipes'),
+        result: requireField(values, 'Result'),
+        evidence: requireField(values, 'Evidence'),
+        verifiedCommit: requireField(values, 'Verified commit'),
+        reason,
+    };
+}
+/** Validate that `<featuresDir>/README.md` indexes every `*.md` recipe 1-to-1 and each has its 4 sections. */
+export function validateFeatureMap(root, featuresDir, customReader) {
+    const prefix = normalizeFeaturesDir(featuresDir);
+    const reader = customReader ?? createFilesystemReader(root, prefix);
+    const index = stripIgnoredMarkdown(reader.readFile(`${prefix}README.md`));
+    const links = [...index.matchAll(/\[[^\]]+\]\(([\w-]+\.md)\)/g)].map((match) => match[1] ?? '');
+    const names = reader.listMarkdownFiles(prefix).filter((name) => name !== 'README.md');
+    const uniqueLinks = new Set(links);
+    if (links.length !== uniqueLinks.size ||
+        uniqueLinks.size !== names.length ||
+        names.some((n) => !uniqueLinks.has(n))) {
+        throw new Error(`Feature index (${prefix}README.md) must link to every recipe file exactly once.`);
+    }
+    if (names.length === 0) {
+        throw new Error(`Feature map in ${prefix} is empty.`);
+    }
+    for (const name of names) {
+        const recipePath = `${prefix}${name}`;
+        assertRecipeSections(recipePath, reader.readFile(recipePath));
+    }
+    return new Set(names.map((name) => `${prefix}${name}`));
+}
+/** Validate a PR's verification declaration against the repository's feature map and changed files. */
+export function validateVerificationCoverage(input) {
+    const prefix = normalizeFeaturesDir(input.featuresDir);
+    const declared = parseVerificationDeclaration(input.pr.body);
+    const recipes = validateFeatureMap(input.root, input.featuresDir, input.reader);
+    if (declared.flowImpact === 'none') {
+        assertNoFlowProof(declared);
+        return 'passed: no-flow declaration; review must assess the reason against the diff';
+    }
+    assertSelectedRecipesChanged(declared.recipes, recipes, input.changedFiles);
+    if (!input.changedFiles.has(`${prefix}README.md`)) {
+        throw new Error(`Feature index (${prefix}README.md) must change alongside affected recipes.`);
+    }
+    if (declared.result !== 'passed') {
+        throw new Error('Affected flow is not proven; blocked or failed is not a pass.');
+    }
+    if (!fullCommitShaPattern.test(input.pr.head.sha) ||
+        !fullCommitShaPattern.test(declared.verifiedCommit) ||
+        declared.verifiedCommit.toLowerCase() !== input.pr.head.sha.toLowerCase()) {
+        throw new Error('Verified commit must match the full current PR head SHA.');
+    }
+    assertHttpsEvidenceUrl(declared.evidence);
+    return 'passed: changed recipes and current-head proof declared; review must assess the evidence';
+}
 function extractVerificationSection(body) {
     const cleaned = stripIgnoredMarkdown(body);
     const headings = [...cleaned.matchAll(/^## Verification coverage[ \t]*(?:\n|$)/gm)];
@@ -41,27 +108,6 @@ function parseFlowImpact(value) {
     }
     throw new Error('Flow impact must be new, changed, or none.');
 }
-/** Parse and validate the `## Verification coverage` block from a PR description. */
-export function parseVerificationDeclaration(body) {
-    const block = extractVerificationSection(body ?? '');
-    const values = extractVerificationFields(block);
-    if (values.size !== requiredFields.size) {
-        throw new Error('Fill all six verification fields from the PR template.');
-    }
-    const flowImpact = parseFlowImpact(requireField(values, 'Flow impact'));
-    const reason = requireField(values, 'Reason');
-    if (reason.length < 10 || placeholderReasons.has(reason.toLowerCase())) {
-        throw new Error('Explain the flow impact or no-flow reason in at least 10 characters.');
-    }
-    return {
-        flowImpact,
-        recipes: requireField(values, 'Recipes'),
-        result: requireField(values, 'Result'),
-        evidence: requireField(values, 'Evidence'),
-        verifiedCommit: requireField(values, 'Verified commit'),
-        reason,
-    };
-}
 function assertRecipeSections(recipePath, markdown) {
     const cleaned = stripIgnoredMarkdown(markdown);
     const headings = [...cleaned.matchAll(/^## (.+)$/gm)].map((match) => (match[1] ?? '').trim());
@@ -71,28 +117,6 @@ function assertRecipeSections(recipePath, markdown) {
     if (!hasAllRequired || !hasDriving) {
         throw new Error(`Recipe ${recipePath} must include headings: Sub-features, How to get to it (user POV), Driving it with <tool>, and Gotchas.`);
     }
-}
-/** Validate that `<featuresDir>/README.md` indexes every `*.md` recipe 1-to-1 and each has its 4 sections. */
-export function validateFeatureMap(root, featuresDir, customReader) {
-    const prefix = normalizeFeaturesDir(featuresDir);
-    const reader = customReader ?? createFilesystemReader(root, prefix);
-    const index = stripIgnoredMarkdown(reader.readFile(`${prefix}README.md`));
-    const links = [...index.matchAll(/\[[^\]]+\]\(([\w-]+\.md)\)/g)].map((match) => match[1] ?? '');
-    const names = reader.listMarkdownFiles(prefix).filter((name) => name !== 'README.md');
-    const uniqueLinks = new Set(links);
-    if (links.length !== uniqueLinks.size ||
-        uniqueLinks.size !== names.length ||
-        names.some((n) => !uniqueLinks.has(n))) {
-        throw new Error(`Feature index (${prefix}README.md) must link to every recipe file exactly once.`);
-    }
-    if (names.length === 0) {
-        throw new Error(`Feature map in ${prefix} is empty.`);
-    }
-    for (const name of names) {
-        const recipePath = `${prefix}${name}`;
-        assertRecipeSections(recipePath, reader.readFile(recipePath));
-    }
-    return new Set(names.map((name) => `${prefix}${name}`));
 }
 function assertHttpsEvidenceUrl(value) {
     let parsed;
@@ -126,28 +150,4 @@ function assertSelectedRecipesChanged(declaredRecipes, recipes, changedFiles) {
     if (selected.some((item) => !changedFiles.has(item))) {
         throw new Error('Every affected recipe must be updated in this PR.');
     }
-}
-/** Validate a PR's verification declaration against the repository's feature map and changed files. */
-export function validateVerificationCoverage(input) {
-    const prefix = normalizeFeaturesDir(input.featuresDir);
-    const declared = parseVerificationDeclaration(input.pr.body);
-    const recipes = validateFeatureMap(input.root, input.featuresDir, input.reader);
-    if (declared.flowImpact === 'none') {
-        assertNoFlowProof(declared);
-        return 'passed: no-flow declaration; review must assess the reason against the diff';
-    }
-    assertSelectedRecipesChanged(declared.recipes, recipes, input.changedFiles);
-    if (!input.changedFiles.has(`${prefix}README.md`)) {
-        throw new Error(`Feature index (${prefix}README.md) must change alongside affected recipes.`);
-    }
-    if (declared.result !== 'passed') {
-        throw new Error('Affected flow is not proven; blocked or failed is not a pass.');
-    }
-    if (!fullCommitShaPattern.test(input.pr.head.sha) ||
-        !fullCommitShaPattern.test(declared.verifiedCommit) ||
-        declared.verifiedCommit.toLowerCase() !== input.pr.head.sha.toLowerCase()) {
-        throw new Error('Verified commit must match the full current PR head SHA.');
-    }
-    assertHttpsEvidenceUrl(declared.evidence);
-    return 'passed: changed recipes and current-head proof declared; review must assess the evidence';
 }
